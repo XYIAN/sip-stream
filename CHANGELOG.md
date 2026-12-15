@@ -4,6 +4,7 @@ All notable changes to SipStream will be documented in this file.
 
 ## [Unreleased]
 
+- Pin Node 26 (`.nvmrc`, Netlify `NODE_VERSION`), require Node >=24 in `engines`, and remove the single-page-app catch-all redirect that conflicted with the Next.js runtime on Netlify.
 - Remove the Supabase project URL, anon key and database connection string from `QUICK-SETUP.md`; add `.env.example`.
 
 ## [0.1.0] - 2024-12-19
