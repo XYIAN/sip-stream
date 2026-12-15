@@ -10,6 +10,7 @@ import { NotificationsPanel } from '../../../components/notifications-panel';
 import { GameTips } from '../../../components/game-tips';
 import { ShareGameModal } from '../../../components/share-game-modal';
 import { useGame } from '../../../hooks/useGame';
+import { addDrinks, drawCard } from '../../../lib/game-logic';
 import { Button } from 'primereact/button';
 import { ProgressSpinner } from 'primereact/progressspinner';
 import { Message } from 'primereact/message';
@@ -51,15 +52,7 @@ export default function GameDashboardPage() {
   async function handleDrawCard() {
     if (!game) return;
 
-    const cards = [
-      '2 drinks to Sarah!',
-      'Everyone drinks!',
-      'Make a rule',
-      'Waterfall - everyone drinks until the person to your right stops',
-      'Pick someone to drink',
-      'You drink!',
-    ];
-    const randomCard = cards[Math.floor(Math.random() * cards.length)];
+    const randomCard = drawCard();
     setCardText(randomCard);
     setShowCardModal(true);
     await addHistoryEntry('card_drawn', game.players[game.current_player_index], {
@@ -70,10 +63,11 @@ export default function GameDashboardPage() {
   async function handleAddDrinks(count: number) {
     if (!game) return;
 
-    await updateGame({ current_drinks: game.current_drinks + count });
+    const newTotal = addDrinks(game.current_drinks, count);
+    await updateGame({ current_drinks: newTotal });
     await addHistoryEntry('drinks_added', 'Game Master', {
       drinks_added: count,
-      new_total: game.current_drinks + count,
+      new_total: newTotal,
     });
   }
 

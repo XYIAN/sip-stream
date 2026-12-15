@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useSupabase } from '../lib/providers/supabase-provider';
 import { Game, GameHistory } from '../lib/types/database';
+import { canTakeDrink, getNextPlayerIndex, takeDrink } from '../lib/game-logic';
 
 export function useGame(gameId: string) {
   const { supabase } = useSupabase();
@@ -124,16 +125,17 @@ export function useGame(gameId: string) {
   }
 
   async function decrementDrinks() {
-    if (!game || game.current_drinks <= 0) return;
+    if (!game || !canTakeDrink(game.current_drinks)) return;
 
-    await updateGame({ current_drinks: game.current_drinks - 1 });
-    await addHistoryEntry('drink_taken', 'Player', { drinks_remaining: game.current_drinks - 1 });
+    const drinksRemaining = takeDrink(game.current_drinks);
+    await updateGame({ current_drinks: drinksRemaining });
+    await addHistoryEntry('drink_taken', 'Player', { drinks_remaining: drinksRemaining });
   }
 
   async function nextTurn() {
     if (!game) return;
 
-    const nextPlayerIndex = (game.current_player_index + 1) % game.players.length;
+    const nextPlayerIndex = getNextPlayerIndex(game.current_player_index, game.players.length);
     await updateGame({ current_player_index: nextPlayerIndex });
     await addHistoryEntry('next_turn', game.players[nextPlayerIndex]);
   }
