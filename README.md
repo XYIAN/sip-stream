@@ -1,5 +1,7 @@
 # SipStream 🍺
 
+[![CI](https://github.com/XYIAN/sip-stream/actions/workflows/ci.yml/badge.svg)](https://github.com/XYIAN/sip-stream/actions/workflows/ci.yml)
+
 A real-time drinking card game built with Next.js, TypeScript, Tailwind CSS, PrimeReact, and Supabase.
 
 ## 🎮 Game Features
@@ -148,6 +150,8 @@ The app is designed with mobile-first principles:
 - `npm run build` - Build for production
 - `npm run start` - Start production server
 - `npm run lint` - Run ESLint
+- `npm run typecheck` - Type-check with TypeScript
+- `npm test` - Run unit tests (Vitest)
 
 ### Project Structure
 
