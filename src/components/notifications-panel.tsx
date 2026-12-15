@@ -23,13 +23,6 @@ export function NotificationsPanel({ visible, onHide }: NotificationsPanelProps)
   const toast = useRef<Toast>(null);
   const { supabase, user } = useAuth();
 
-  useEffect(() => {
-    if (visible && user) {
-      fetchNotifications();
-      subscribeToNotifications();
-    }
-  }, [visible, user]);
-
   async function fetchNotifications() {
     if (!supabase || !user) return;
 
@@ -256,6 +249,13 @@ export function NotificationsPanel({ visible, onHide }: NotificationsPanelProps)
     if (diffInMinutes < 1440) return `${Math.floor(diffInMinutes / 60)}h ago`;
     return `${Math.floor(diffInMinutes / 1440)}d ago`;
   }
+
+  useEffect(() => {
+    if (visible && user) {
+      fetchNotifications();
+      subscribeToNotifications();
+    }
+  }, [visible, user]);
 
   const unreadCount = notifications.filter(n => !n.is_read).length;
 

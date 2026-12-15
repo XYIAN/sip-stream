@@ -138,6 +138,9 @@ export function AuthForm() {
 
         {error && <Message severity="error" text={error} className="w-full" />}
 
+        {/* handleSubmit only calls onSubmit from the submit event, never during render,
+            so reading toast.current inside onSubmit is safe. */}
+        {/* eslint-disable-next-line react-hooks/refs */}
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="flex flex-col">
             <label htmlFor="email" className="mb-2 font-medium text-white">
