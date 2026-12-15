@@ -49,7 +49,7 @@ A real-time drinking card game built with Next.js, TypeScript, Tailwind CSS, Pri
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 24+ (26 is pinned in `.nvmrc`)
 - npm or yarn
 - Supabase account
 

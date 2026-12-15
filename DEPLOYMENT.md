@@ -58,7 +58,7 @@ SipStream is configured to work on both Vercel and Netlify. Follow the instructi
 
 1. **Build command**: `npm run build`
 2. **Publish directory**: `.next`
-3. **Node version**: 18 (set in `netlify.toml`)
+3. **Node version**: 26 (set in `netlify.toml` and `.nvmrc`)
 
 ### Step 3: Environment Variables
 
@@ -137,7 +137,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE game_history;
 
 #### Netlify
 
-- If routing doesn't work, check that `_redirects` file is in `public/` folder
+- Routing is handled by `@netlify/plugin-nextjs`; do not add a catch-all `/* /index.html` redirect (that is single-page-app config and conflicts with the Next runtime)
 - Verify `netlify.toml` configuration is correct
 
 ## Custom Domain
