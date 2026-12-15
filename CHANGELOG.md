@@ -2,6 +2,10 @@
 
 All notable changes to SipStream will be documented in this file.
 
+## [Unreleased]
+
+- Remove the Supabase project URL, anon key and database connection string from `QUICK-SETUP.md`; add `.env.example`.
+
 ## [0.1.0] - 2024-12-19
 
 ### ✅ **FIXED - Database & Connection Issues**

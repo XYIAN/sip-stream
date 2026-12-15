@@ -2,27 +2,18 @@
 
 ## Your Supabase Connection Details
 
-**Connection String:**
+Do not write real values in this file. Copy `.env.example` to `.env.local` (git-ignored) and fill in the two values from your Supabase dashboard under **Project Settings** → **API**:
 
 ```
-postgresql://postgres:Kealamoose5698@db.yrlmvuszzssdishtdhbl.supabase.co:5432/postgres
+NEXT_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
 ```
 
-**Project URL:**
-
-```
-https://yrlmvuszzssdishtdhbl.supabase.co
-```
-
-**API Key:**
-
-```
-eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlybG12dXN6enNzZGlzaHRkaGJsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTE2NjA3NzQsImV4cCI6MjA2NzIzNjc3NH0.-sEXIXrqszhuMTqK1vkx-V_M7GEfWJeXTUhFGxNuL1E
-```
+Use the **anon** (public) key only. It is safe in the browser because every table has row-level security (see `database-setup.sql`). Never put the `service_role` key or the database password / connection string in this repository or in a `NEXT_PUBLIC_` variable.
 
 ## Step 1: Set Up Database
 
-1. Go to your Supabase dashboard: https://supabase.com/dashboard/project/yrlmvuszzssdishtdhbl
+1. Go to your Supabase dashboard: https://supabase.com/dashboard (open your project)
 2. Navigate to **SQL Editor**
 3. Copy and paste the contents of `database-setup.sql`
 4. Click **Run** to create all tables and policies
@@ -47,8 +38,8 @@ eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlybG12dXN
 1. Go to [vercel.com](https://vercel.com)
 2. Import your GitHub repository
 3. Add environment variables:
-   - `NEXT_PUBLIC_SUPABASE_URL`: `https://yrlmvuszzssdishtdhbl.supabase.co`
-   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`: `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlybG12dXN6enNzZGlzaHRkaGJsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTE2NjA3NzQsImV4cCI6MjA2NzIzNjc3NH0.-sEXIXrqszhuMTqK1vkx-V_M7GEfWJeXTUhFGxNuL1E`
+   - `NEXT_PUBLIC_SUPABASE_URL`: your project URL (`https://your-project-ref.supabase.co`)
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`: your anon key
 4. Deploy!
 
 ### Option B: Netlify
@@ -71,8 +62,8 @@ eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlybG12dXN
 
 ### Database Connection Issues
 
-- Verify the connection string is correct
-- Check that the database is accessible from your deployment platform
+- Verify `NEXT_PUBLIC_SUPABASE_URL` is correct
+- Check that the Supabase project is active (free projects pause when idle)
 
 ### Authentication Issues
 
