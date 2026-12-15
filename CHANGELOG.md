@@ -8,6 +8,7 @@ All notable changes to SipStream will be documented in this file.
 - Remove the Supabase project URL, anon key and database connection string from `QUICK-SETUP.md`; add `.env.example`.
 - Upgrade to Next.js 16.5 and React 19.3; `npm run lint` now runs `eslint .`; add a `browserslist` (Safari 15+) so the glass blur keeps its `-webkit-backdrop-filter` prefix.
 - ESLint 10 with the native flat config of `eslint-config-next` 16 (no FlatCompat); TypeScript 6.0.
+- zod 4 and `@hookform/resolvers` 7 (clears the zod 3 memory-exhaustion advisory).
 
 ## [0.1.0] - 2024-12-19
 

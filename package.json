@@ -12,7 +12,7 @@
     "lint": "eslint ."
   },
   "dependencies": {
-    "@hookform/resolvers": "^3.9.1",
+    "@hookform/resolvers": "^7.0.20",
     "@supabase/supabase-js": "^2.45.4",
     "next": "^16.5.1",
     "primeflex": "^3.3.1",
@@ -20,8 +20,8 @@
     "primereact": "^10.8.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-hook-form": "^7.53.2",
-    "zod": "^3.23.8"
+    "react-hook-form": "^7.93.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
