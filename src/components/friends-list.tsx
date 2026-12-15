@@ -30,12 +30,6 @@ export function FriendsList({ visible, onHide }: FriendsListProps) {
   const toast = useRef<Toast>(null);
   const { supabase, user } = useAuth();
 
-  useEffect(() => {
-    if (visible && user) {
-      fetchFriends();
-    }
-  }, [visible, user]);
-
   async function fetchFriends() {
     if (!supabase || !user) return;
 
@@ -192,6 +186,12 @@ export function FriendsList({ visible, onHide }: FriendsListProps) {
         return 'Offline';
     }
   }
+
+  useEffect(() => {
+    if (visible && user) {
+      fetchFriends();
+    }
+  }, [visible, user]);
 
   const filteredFriends = friends.filter(
     friend =>
