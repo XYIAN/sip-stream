@@ -21,19 +21,33 @@ export async function fetchNotifications(supabase: Client, userId: string) {
   return (data ?? []) as Notification[];
 }
 
-/** The user's accepted friends, each with the friend's profile. Throws on a query error. */
+/**
+ * The user's accepted friends, each with the friend's profile. Throws on a query error.
+ * Two queries, not an embed: friends.user_id / friend_id reference auth.users, not
+ * user_profiles, so PostgREST has no relationship to embed user_profiles through.
+ */
 export async function fetchAcceptedFriends(supabase: Client, userId: string) {
-  const { data, error } = await supabase
+  const { data: rows, error } = await supabase
     .from('friends')
-    .select(
-      `
-      *,
-      friend_profile:user_profiles!friends_friend_id_fkey(*)
-    `
-    )
+    .select('*')
     .eq('user_id', userId)
     .eq('status', 'accepted');
 
   if (error) throw error;
-  return (data ?? []) as FriendWithProfile[];
+  if (!rows?.length) return [];
+
+  const { data: profiles, error: profilesError } = await supabase
+    .from('user_profiles')
+    .select('*')
+    .in(
+      'id',
+      rows.map(r => r.friend_id)
+    );
+
+  if (profilesError) throw profilesError;
+  const profileById = new Map((profiles ?? []).map(p => [p.id, p]));
+  return rows.flatMap(r => {
+    const friend_profile = profileById.get(r.friend_id);
+    return friend_profile ? [{ ...r, friend_profile }] : [];
+  });
 }

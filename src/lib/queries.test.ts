@@ -49,23 +49,55 @@ describe('fetchNotifications', () => {
 });
 
 describe('fetchAcceptedFriends', () => {
-  it("returns the user's accepted friends with profiles", async () => {
-    const rows = [{ id: 'f1', friend_profile: { username: 'bob' } }];
-    const { client, calls } = fakeClient({ data: rows, error: null });
+  function twoQueryClient(friends: unknown, profiles: unknown) {
+    const calls: [string, ...unknown[]][] = [];
+    const result = (r: unknown) => {
+      const b: Record<string, unknown> = {};
+      for (const m of ['select', 'eq', 'in']) {
+        b[m] = (...args: unknown[]) => {
+          calls.push([m, ...args]);
+          return b;
+        };
+      }
+      b.then = (ok: (v: unknown) => unknown, ko: (e: unknown) => unknown) =>
+        Promise.resolve(r).then(ok, ko);
+      return b;
+    };
+    const client = {
+      from: (table: string) => {
+        calls.push(['from', table]);
+        return result(table === 'friends' ? friends : profiles);
+      },
+    };
+    return { client: client as never, calls };
+  }
 
-    await expect(fetchAcceptedFriends(client, 'u1')).resolves.toEqual(rows);
-    expect(calls[0]).toEqual(['from', 'friends']);
-    expect(String(calls[1][1])).toContain('friend_profile:user_profiles!friends_friend_id_fkey(*)');
-    expect(calls.slice(2)).toEqual([
+  it("loads accepted friendships, then the friends' profiles", async () => {
+    const { client, calls } = twoQueryClient(
+      { data: [{ id: 'f1', friend_id: 'u2' }], error: null },
+      { data: [{ id: 'u2', username: 'bob' }], error: null }
+    );
+    await expect(fetchAcceptedFriends(client, 'u1')).resolves.toEqual([
+      { id: 'f1', friend_id: 'u2', friend_profile: { id: 'u2', username: 'bob' } },
+    ]);
+    expect(calls).toEqual([
+      ['from', 'friends'],
+      ['select', '*'],
       ['eq', 'user_id', 'u1'],
       ['eq', 'status', 'accepted'],
+      ['from', 'user_profiles'],
+      ['select', '*'],
+      ['in', 'id', ['u2']],
     ]);
   });
 
-  it('throws on a query error', async () => {
+  it('skips the profile query when there are no friends, and throws on an error', async () => {
+    const empty = twoQueryClient({ data: [], error: null }, null);
+    await expect(fetchAcceptedFriends(empty.client, 'u1')).resolves.toEqual([]);
+    expect(empty.calls.map(c => c[0])).not.toContain('in');
     const error = { message: 'denied' };
     await expect(
-      fetchAcceptedFriends(fakeClient({ data: null, error }).client, 'u1')
+      fetchAcceptedFriends(twoQueryClient({ data: null, error }, null).client, 'u1')
     ).rejects.toBe(error);
   });
 });
