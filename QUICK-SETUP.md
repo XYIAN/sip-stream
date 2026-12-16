@@ -17,7 +17,7 @@ Use the **anon** (public) key only. It is safe in the browser because every tabl
 2. Navigate to **SQL Editor**
 3. Copy and paste the contents of `database-setup.sql`
 4. Click **Run** to create all tables and policies
-5. Then run every file in `supabase/migrations/` in order (today: `20261215000000_tighten_games_rls.sql`). It restricts who may update a game and write its history, and adds the `join_game` function the app calls to join a game. Skipping it leaves any signed-in user able to edit any game, and joining a game will fail because `join_game` will not exist.
+5. Then run every file in `supabase/migrations/` in order (today: `20261215000000_tighten_games_rls.sql`, then `20261215000100_fix_trigger_functions.sql`). The first restricts who may update a game and write its history, and adds the `join_game` function the app calls to join a game; the second fixes the triggers that keep player status and notifications up to date. Skipping it leaves any signed-in user able to edit any game, and joining a game will fail because `join_game` will not exist.
 
 ## Step 2: Enable Authentication
 

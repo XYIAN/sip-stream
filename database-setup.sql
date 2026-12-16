@@ -1,5 +1,11 @@
 -- SipStream Database Setup for Supabase
 -- Run this in your Supabase SQL Editor
+--
+-- Run ONCE on a new, empty project, then run every file in supabase/migrations/ in order.
+-- The migrations replace some of the policies and trigger functions below; the versions in
+-- this file are the original baseline and are known to be wrong on their own (issues #15, #24).
+-- Do NOT re-run this file on a database that already has the migrations: it would restore the
+-- old functions and re-create the old, open games policies alongside the new ones.
 
 -- Create games table first (no dependencies)
 CREATE TABLE IF NOT EXISTS games (
