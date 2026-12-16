@@ -7,6 +7,7 @@ import { Toast } from 'primereact/toast';
 import { Badge } from 'primereact/badge';
 import { useAuth } from '../hooks/useAuth';
 import { Notification, UserProfile } from '../lib/types/database';
+import { subscribeToUserNotifications } from '../lib/notification-subscription';
 
 interface NotificationsPanelProps {
   visible: boolean;
@@ -39,30 +40,6 @@ export function NotificationsPanel({ visible, onHide }: NotificationsPanelProps)
     } catch (err) {
       console.error('Error fetching notifications:', err);
     }
-  }
-
-  function subscribeToNotifications() {
-    if (!supabase || !user) return;
-
-    const subscription = supabase
-      .channel(`notifications:${user.id}`)
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'notifications',
-          filter: `user_id=eq.${user.id}`,
-        },
-        payload => {
-          setNotifications(prev => [payload.new as NotificationWithUser, ...prev]);
-        }
-      )
-      .subscribe();
-
-    return () => {
-      subscription.unsubscribe();
-    };
   }
 
   async function markAsRead(notificationId: string) {
@@ -251,10 +228,14 @@ export function NotificationsPanel({ visible, onHide }: NotificationsPanelProps)
   }
 
   useEffect(() => {
-    if (visible && user) {
-      fetchNotifications();
-      subscribeToNotifications();
-    }
+    if (!visible || !supabase || !user) return;
+
+    fetchNotifications();
+    // Return the cleanup so the realtime channel is removed when the panel closes or the
+    // user changes, instead of staying subscribed.
+    return subscribeToUserNotifications<NotificationWithUser>(supabase, user.id, row =>
+      setNotifications(prev => [row, ...prev])
+    );
   }, [visible, user]);
 
   const unreadCount = notifications.filter(n => !n.is_read).length;
