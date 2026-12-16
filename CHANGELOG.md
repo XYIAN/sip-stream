@@ -10,6 +10,7 @@ All notable changes to SipStream will be documented in this file.
 - ESLint 10 with the native flat config of `eslint-config-next` 16 (no FlatCompat); TypeScript 6.0.
 - zod 4 and `@hookform/resolvers` 7 (clears the zod 3 memory-exhaustion advisory).
 - Move turn, drink-counter and card-draw rules into `src/lib/game-logic.ts` (no behaviour change) with Vitest unit tests; add GitHub Actions CI and Dependabot.
+- Rework the Supabase, auth, notifications, friends and game-tips effects so none sets state synchronously; `react-hooks/set-state-in-effect` is back to its default `error` and there are no hook warnings left. Remove the unused `useFriends` hook.
 
 ## [0.1.0] - 2024-12-19
 
@@ -107,4 +108,3 @@ All notable changes to SipStream will be documented in this file.
 - Real-time features
 - Mobile-first design
 - Social features foundation
-- Rework the Supabase, auth, notifications, friends and game-tips effects so none sets state synchronously; `react-hooks/set-state-in-effect` is back to its default `error` and there are no hook warnings left. Remove the unused `useFriends` hook.
