@@ -9,8 +9,9 @@ import { Toast } from 'primereact/toast';
 import { useRef } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import { useIcon } from '../../components/icon-provider';
+import type { Game } from '../../lib/types/database';
 
-const gameTypes = [
+const gameTypes: { label: string; value: Game['game_type'] }[] = [
   { label: 'Kings Cup', value: 'kings-cup' },
   { label: 'Never Have I Ever', value: 'never-have-i-ever' },
   { label: 'Custom Deck', value: 'custom-deck' },
@@ -67,7 +68,7 @@ export default function CreatePage() {
       console.log('CreatePage: selectedGameType:', selectedGameType);
 
       // Handle both object and string values for selectedGameType
-      let gameTypeValue;
+      let gameTypeValue: Game['game_type'];
       if (typeof selectedGameType === 'string') {
         gameTypeValue = selectedGameType;
       } else if (selectedGameType?.value) {
