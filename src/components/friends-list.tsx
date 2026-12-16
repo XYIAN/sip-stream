@@ -34,19 +34,36 @@ export function FriendsList({ visible, onHide }: FriendsListProps) {
     if (!supabase || !user) return;
 
     try {
-      const { data, error } = await supabase
+      // Two queries, not an embed: friends.user_id / friend_id reference auth.users, not
+      // user_profiles, so PostgREST has no relationship to embed user_profiles through.
+      const { data: rows, error } = await supabase
         .from('friends')
-        .select(
-          `
-          *,
-          friend_profile:user_profiles!friends_friend_id_fkey(*)
-        `
-        )
+        .select('*')
         .eq('user_id', user.id)
         .eq('status', 'accepted');
 
       if (error) throw error;
-      setFriends(data || []);
+      if (!rows?.length) {
+        setFriends([]);
+        return;
+      }
+
+      const { data: profiles, error: profilesError } = await supabase
+        .from('user_profiles')
+        .select('*')
+        .in(
+          'id',
+          rows.map(r => r.friend_id)
+        );
+
+      if (profilesError) throw profilesError;
+      const profileById = new Map((profiles ?? []).map(p => [p.id, p]));
+      setFriends(
+        rows.flatMap(r => {
+          const friend_profile = profileById.get(r.friend_id);
+          return friend_profile ? [{ ...r, friend_profile }] : [];
+        })
+      );
     } catch (err) {
       console.error('Error fetching friends:', err);
       toast.current?.show({
