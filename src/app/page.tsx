@@ -70,10 +70,12 @@ export default function HomePage() {
         return;
       }
 
-      // Add user to game if not already in it
+      // Add user to game if not already in it. join_game() is a database function because
+      // row-level security only lets existing players update a game (see
+      // supabase/migrations/20261215000000_tighten_games_rls.sql).
       if (!game.players.includes(user.email || 'Anonymous')) {
-        const updatedPlayers = [...game.players, user.email || 'Anonymous'];
-        await supabase.from('games').update({ players: updatedPlayers }).eq('id', gameId);
+        const { error: joinError } = await supabase.rpc('join_game', { p_game_id: gameId });
+        if (joinError) throw joinError;
       }
 
       toast.current?.show({

@@ -107,3 +107,4 @@ All notable changes to SipStream will be documented in this file.
 - Real-time features
 - Mobile-first design
 - Social features foundation
+- Tighten row-level security: only a game's creator or listed players can update the game or write its history, and games can only be created as yourself. Joining goes through a new `join_game()` database function. Migration in `supabase/migrations/`, policy tests run against an in-process Postgres (PGlite).

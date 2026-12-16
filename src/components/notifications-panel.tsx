@@ -159,17 +159,11 @@ export function NotificationsPanel({ visible, onHide }: NotificationsPanelProps)
 
         if (error) throw error;
 
-        // Add user to game players
-        const { data: game } = await supabase
-          .from('games')
-          .select('players')
-          .eq('id', gameId)
-          .single();
+        // Add user to game players. join_game() is a database function because row-level
+        // security only lets existing players update a game.
+        const { error: joinError } = await supabase.rpc('join_game', { p_game_id: gameId });
 
-        if (game) {
-          const updatedPlayers = [...game.players, user.email || 'Anonymous'];
-          await supabase.from('games').update({ players: updatedPlayers }).eq('id', gameId);
-        }
+        if (joinError) throw joinError;
 
         toast.current?.show({
           severity: 'success',
