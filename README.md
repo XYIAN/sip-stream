@@ -82,7 +82,7 @@ A real-time drinking card game built with Next.js, TypeScript, Tailwind CSS, Pri
 
    - Go to your Supabase project
    - Navigate to the SQL Editor
-   - Run the contents of `database-setup.sql`
+   - New project: run the contents of `database-setup.sql`. Existing project from the 2025 schema: run each file in `supabase/migrations/` in order
 
 5. **Start the development server**
 

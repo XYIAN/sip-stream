@@ -15,8 +15,9 @@ Use the **anon** (public) key only. It is safe in the browser because every tabl
 
 1. Go to your Supabase dashboard: https://supabase.com/dashboard (open your project)
 2. Navigate to **SQL Editor**
-3. Copy and paste the contents of `database-setup.sql`
-4. Click **Run** to create all tables and policies
+3. **New project:** copy and paste the contents of `database-setup.sql` and click **Run**. It creates the tables, row-level security policies, functions and triggers, and is safe to run again.
+4. **Existing project** created from the 2025 `database-setup.sql`: run every file in `supabase/migrations/` in order instead (today: `20261215000000_tighten_rls.sql`). Until it runs, any signed-in user can edit any game, and joining a game fails because `join_game` does not exist.
+5. Turn on **Confirm email** (Authentication → Providers → Email). Game membership is checked by sign-in email, so an unconfirmed account must not be able to claim someone else's address.
 
 ## Step 2: Enable Authentication
 

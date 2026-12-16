@@ -10,6 +10,7 @@ All notable changes to SipStream will be documented in this file.
 - ESLint 10 with the native flat config of `eslint-config-next` 16 (no FlatCompat); TypeScript 6.0.
 - zod 4 and `@hookform/resolvers` 7 (clears the zod 3 memory-exhaustion advisory).
 - Move turn, drink-counter and card-draw rules into `src/lib/game-logic.ts` (no behaviour change) with Vitest unit tests; add GitHub Actions CI and Dependabot.
+- Tighten row-level security on every table and fix the database triggers (#15, #24): only a game's creator and players can see or change it, players can change game state but not the player list, friend requests and invitations can only be answered by the person they were sent to, and creating a game, sending a friend request or accepting an invitation no longer fails. Joining goes through a new `join_game()` function; opening a game's link joins it. `database-setup.sql` and the migration in `supabase/migrations/` define the same policies, tested on an in-process Postgres (PGlite).
 
 ## [0.1.0] - 2024-12-19
 
