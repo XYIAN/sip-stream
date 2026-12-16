@@ -5,11 +5,14 @@
 [build.environment]
   NODE_VERSION = "26"
 
+# Security headers are set in next.config.ts (headers()), because [[headers]] here is not
+# applied to pages rendered by the Next.js runtime. Keep the two in step: this block only
+# covers anything Netlify serves outside Next.
 [[headers]]
   for = "/*"
   [headers.values]
     X-Frame-Options = "DENY"
-    X-XSS-Protection = "1; mode=block"
+    Content-Security-Policy = "frame-ancestors 'none'"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
 
