@@ -14,93 +14,70 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+interface AuthState {
+  user: User | null;
+  session: Session | null;
+  loading: boolean;
+  error: string | null;
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const { supabase, isConnected, connectionError } = useSupabase();
-  const [user, setUser] = useState<User | null>(null);
-  const [session, setSession] = useState<Session | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { supabase, connectionError } = useSupabase();
+  const [auth, setAuth] = useState<AuthState>({
+    user: null,
+    session: null,
+    loading: true,
+    error: null,
+  });
 
   useEffect(() => {
-    console.log('AuthProvider: Initializing with connection status:', {
-      isConnected,
-      connectionError,
-    });
+    if (!supabase || connectionError) return;
 
-    if (!supabase) {
-      console.log('AuthProvider: No Supabase client available');
-      setLoading(false);
-      return;
-    }
-
-    if (connectionError) {
-      console.error('AuthProvider: Connection error:', connectionError);
-      setError(connectionError);
-      setLoading(false);
-      return;
-    }
-
-    // Get initial session
-    async function getInitialSession() {
-      if (!supabase) return;
-      try {
-        console.log('AuthProvider: Getting initial session...');
-        const {
-          data: { session },
-          error,
-        } = await supabase.auth.getSession();
-
+    // State is only set in async callbacks, never synchronously in the effect body.
+    let active = true;
+    supabase.auth.getSession().then(
+      ({ data: { session }, error }) => {
+        if (!active) return;
         if (error) {
           console.error('AuthProvider: Error getting session:', error);
-          setError(error.message);
+          setAuth(prev => ({ ...prev, loading: false, error: error.message }));
         } else {
-          console.log('AuthProvider: Initial session:', session ? 'present' : 'null');
-          setSession(session);
-          setUser(session?.user ?? null);
+          setAuth({ session, user: session?.user ?? null, loading: false, error: null });
         }
-      } catch (err) {
-        console.error('AuthProvider: Error in getInitialSession:', err);
-        setError(err instanceof Error ? err.message : 'Failed to get session');
-      } finally {
-        setLoading(false);
+      },
+      err => {
+        console.error('AuthProvider: Error in getSession:', err);
+        if (active) {
+          setAuth(prev => ({
+            ...prev,
+            loading: false,
+            error: err instanceof Error ? err.message : 'Failed to get session',
+          }));
+        }
       }
-    }
+    );
 
-    getInitialSession();
-
-    // Listen for auth changes
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (event, session) => {
-      console.log('AuthProvider: Auth state change:', {
-        event,
-        session: session ? 'present' : 'null',
-      });
-      setSession(session);
-      setUser(session?.user ?? null);
-      setLoading(false);
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setAuth(prev => ({ ...prev, session, user: session?.user ?? null, loading: false }));
     });
 
     return () => {
-      console.log('AuthProvider: Cleaning up auth subscription');
+      active = false;
       subscription.unsubscribe();
     };
-  }, [supabase, isConnected, connectionError]);
+  }, [supabase, connectionError]);
 
+  // Derived instead of set from an effect: a connection error ends loading and is the error
+  // shown; before the client exists (server render, hydration) we are still loading.
   const value = {
-    user,
-    session,
-    loading,
-    error,
+    user: auth.user,
+    session: auth.session,
+    loading: connectionError ? false : supabase ? auth.loading : true,
+    error: connectionError ?? auth.error,
     supabase,
   };
-
-  console.log('AuthProvider: Rendering with state:', {
-    hasUser: !!user,
-    hasSession: !!session,
-    loading,
-    hasError: !!error,
-  });
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

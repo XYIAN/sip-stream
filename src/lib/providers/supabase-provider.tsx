@@ -1,11 +1,16 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState } from 'react';
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
-import { Database } from '../../types/supabase';
+import { createContext, useContext, useEffect, useState, useSyncExternalStore } from 'react';
+import {
+  createSupabaseBrowserClient,
+  testConnection,
+  type BrowserClient,
+  type ClientSetup,
+  type ConnectionResult,
+} from './supabase-client';
 
 interface SupabaseContextType {
-  supabase: SupabaseClient<Database> | null;
+  supabase: BrowserClient | null;
   isConnected: boolean;
   connectionError: string | null;
 }
@@ -16,99 +21,54 @@ const SupabaseContext = createContext<SupabaseContextType>({
   connectionError: null,
 });
 
+// One client per browser page, created on first use. useSyncExternalStore reads it during
+// render (no setState in an effect) and gives the server and the hydration pass `null`, so
+// the client is still only ever created in the browser.
+let browserSetup: ClientSetup | undefined;
+function getBrowserSetup(): ClientSetup {
+  browserSetup ??= createSupabaseBrowserClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  );
+  return browserSetup;
+}
+const SERVER_SETUP: ClientSetup = { client: null, error: null };
+const getServerSetup = () => SERVER_SETUP;
+const subscribeNever = () => () => {};
+
 export function SupabaseProvider({ children }: { children: React.ReactNode }) {
-  const [supabase, setSupabase] = useState<SupabaseClient<Database> | null>(null);
-  const [isConnected, setIsConnected] = useState(false);
-  const [connectionError, setConnectionError] = useState<string | null>(null);
+  const setup = useSyncExternalStore(subscribeNever, getBrowserSetup, getServerSetup);
+  const supabase = setup.client;
+  const [connection, setConnection] = useState<ConnectionResult>({
+    isConnected: false,
+    error: null,
+  });
 
   useEffect(() => {
-    console.log('SupabaseProvider: Initializing Supabase client');
+    if (!supabase) return;
 
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    let active = true;
+    testConnection(supabase).then(result => {
+      if (active) setConnection(result);
+    });
 
-    if (!supabaseUrl || !supabaseAnonKey) {
-      const error = 'Missing Supabase environment variables';
-      console.error('SupabaseProvider:', error);
-      console.error('SupabaseProvider: NEXT_PUBLIC_SUPABASE_URL:', supabaseUrl ? 'Set' : 'Missing');
-      console.error(
-        'SupabaseProvider: NEXT_PUBLIC_SUPABASE_ANON_KEY:',
-        supabaseAnonKey ? 'Set' : 'Missing'
-      );
-      setConnectionError(error);
-      return;
-    }
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(event => {
+      console.log('SupabaseProvider: Auth state changed:', event);
+    });
 
-    try {
-      console.log('SupabaseProvider: Creating Supabase client with URL:', supabaseUrl);
-      const client = createClient<Database>(supabaseUrl, supabaseAnonKey, {
-        auth: {
-          autoRefreshToken: true,
-          persistSession: true,
-          detectSessionInUrl: true,
-        },
-      });
-
-      // Test the connection
-      async function testConnection() {
-        try {
-          console.log('SupabaseProvider: Testing connection...');
-          const { error } = await client.from('games').select('count').limit(1);
-
-          if (error) {
-            console.error('SupabaseProvider: Connection test failed:', error);
-            setConnectionError(`Connection failed: ${error.message}`);
-            setIsConnected(false);
-          } else {
-            console.log('SupabaseProvider: Connection successful');
-            setIsConnected(true);
-            setConnectionError(null);
-          }
-        } catch (err) {
-          console.error('SupabaseProvider: Connection test error:', err);
-          setConnectionError(
-            `Connection error: ${err instanceof Error ? err.message : 'Unknown error'}`
-          );
-          setIsConnected(false);
-        }
-      }
-
-      setSupabase(client);
-      testConnection();
-
-      // Set up auth state listener
-      const {
-        data: { subscription },
-      } = client.auth.onAuthStateChange((event, session) => {
-        console.log('SupabaseProvider: Auth state changed:', {
-          event,
-          session: session ? 'present' : 'null',
-        });
-      });
-
-      return () => {
-        console.log('SupabaseProvider: Cleaning up auth subscription');
-        subscription.unsubscribe();
-      };
-    } catch (err) {
-      console.error('SupabaseProvider: Failed to create client:', err);
-      setConnectionError(
-        `Failed to create client: ${err instanceof Error ? err.message : 'Unknown error'}`
-      );
-    }
-  }, []);
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, [supabase]);
 
   const value = {
     supabase,
-    isConnected,
-    connectionError,
+    isConnected: connection.isConnected,
+    connectionError: setup.error ?? connection.error,
   };
-
-  console.log('SupabaseProvider: Rendering with state:', {
-    hasClient: !!supabase,
-    isConnected,
-    hasError: !!connectionError,
-  });
 
   return <SupabaseContext.Provider value={value}>{children}</SupabaseContext.Provider>;
 }
