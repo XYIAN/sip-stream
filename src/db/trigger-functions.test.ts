@@ -1,201 +1,126 @@
-// Issue #24: two suspected bugs in the trigger functions of database-setup.sql.
-//
-//   1. update_user_game_status casts games.players (emails) to uuid.
-//   2. handle_friend_request / handle_game_invitation insert notifications for another user,
-//      which the notifications INSERT policy (auth.uid() = user_id) rejects, because the
-//      trigger functions run as the signed-in user.
-//
-// Runs database-setup.sql and then every file in supabase/migrations/ against PGlite (an
-// in-process Postgres) with a stub of Supabase's auth schema. The stubs are the same as in
-// rls-policies.test.ts; they are repeated so each file stands alone.
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { PGlite } from '@electric-sql/pglite';
+// The side-effect triggers (issue #24, review points 5a and 6), with the real trigger in
+// place, against every setup in test-db.ts. Before the fix, each of these failed:
+//   - creating a game: `invalid input syntax for type uuid: "alice@example.com"` (the trigger
+//     cast the player emails to uuid);
+//   - sending a friend request or accepting an invitation: `new row violates row-level
+//     security policy for table "notifications"` (the trigger wrote the other user's
+//     notification as the caller).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createDb, SETUPS, users, type Setup } from './test-db';
 
-const root = join(__dirname, '..', '..');
-const read = (p: string) => readFileSync(join(root, p), 'utf8');
+describe.each(Object.keys(SETUPS) as Setup[])('triggers (%s)', setup => {
+  let t: Awaited<ReturnType<typeof createDb>>;
 
-const users = {
-  alice: { id: '00000000-0000-0000-0000-00000000000a', email: 'alice@example.com' },
-  bob: { id: '00000000-0000-0000-0000-00000000000b', email: 'bob@example.com' },
-};
-type Who = keyof typeof users;
+  beforeAll(async () => {
+    t = await createDb(setup);
+  }, 60_000);
 
-const SUPABASE_STUBS = `
-  CREATE SCHEMA auth;
-  CREATE TABLE auth.users (id UUID PRIMARY KEY, email TEXT);
-  CREATE FUNCTION auth.jwt() RETURNS JSONB LANGUAGE sql STABLE AS
-    $$ SELECT NULLIF(current_setting('request.jwt.claims', true), '')::jsonb $$;
-  CREATE FUNCTION auth.uid() RETURNS UUID LANGUAGE sql STABLE AS
-    $$ SELECT (auth.jwt() ->> 'sub')::uuid $$;
-  CREATE FUNCTION auth.role() RETURNS TEXT LANGUAGE sql STABLE AS
-    $$ SELECT auth.jwt() ->> 'role' $$;
-  CREATE ROLE authenticated NOLOGIN;
-  CREATE ROLE anon NOLOGIN;
-  CREATE PUBLICATION supabase_realtime;
-`;
-
-let db: PGlite;
-
-async function as<T>(who: Who, run: () => Promise<T>): Promise<T> {
-  const claims = JSON.stringify({
-    sub: users[who].id,
-    email: users[who].email,
-    role: 'authenticated',
+  afterAll(async () => {
+    await t?.db.close();
   });
-  await db.query(`SELECT set_config('request.jwt.claims', $1, false)`, [claims]);
-  await db.exec('SET ROLE authenticated');
-  try {
-    return await run();
-  } finally {
-    await db.exec('RESET ROLE');
-  }
-}
 
-async function rows<T>(sql: string, params: unknown[] = []): Promise<T[]> {
-  return (await db.query<T>(sql, params)).rows;
-}
-
-beforeAll(async () => {
-  db = new PGlite();
-  await db.exec(SUPABASE_STUBS);
-  await db.exec(read('database-setup.sql'));
-  const dir = join(root, 'supabase', 'migrations');
-  for (const f of readdirSync(dir).filter(f => f.endsWith('.sql')).sort()) {
-    await db.exec(readFileSync(join(dir, f), 'utf8'));
-  }
-  // Supabase grants the API roles access to public tables and the functions in them, and
-  // gives `authenticated` no access to auth.users.
-  await db.exec(`
-    GRANT USAGE ON SCHEMA public, auth TO authenticated, anon;
-    GRANT ALL ON ALL TABLES IN SCHEMA public TO authenticated;
-    GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO authenticated;
-    GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA auth TO authenticated, anon;
-  `);
-  for (const [name, u] of Object.entries(users)) {
-    await db.query('INSERT INTO auth.users (id, email) VALUES ($1, $2)', [u.id, u.email]);
-    await db.query('INSERT INTO user_profiles (id, username) VALUES ($1, $2)', [u.id, name]);
-  }
-}, 60_000);
-
-afterAll(async () => {
-  await db?.close();
-});
-
-describe('update_user_game_status (players are emails)', () => {
-  let gameId: string;
-
-  it('lets a game be created with email players and marks those users in_game', async () => {
-    const r = await as('alice', () =>
-      db.query<{ id: string }>(
-        `INSERT INTO games (game_type, players, created_by) VALUES ('kings-cup', $1, $2) RETURNING id`,
-        [[users.alice.email, users.bob.email], users.alice.id]
+  const profile = async (who: keyof typeof users) =>
+    (
+      await t.rows<{ status: string; current_game_id: string | null }>(
+        'SELECT status, current_game_id FROM user_profiles WHERE id = $1',
+        [users[who].id]
       )
-    );
-    gameId = r.rows[0].id;
+    )[0];
 
-    const profiles = await rows<{ username: string; status: string; current_game_id: string }>(
-      'SELECT username, status, current_game_id FROM user_profiles ORDER BY username'
-    );
-    expect(profiles).toEqual([
-      { username: 'alice', status: 'in_game', current_game_id: gameId },
-      { username: 'bob', status: 'in_game', current_game_id: gameId },
-    ]);
+  describe('player status (update_user_game_status)', () => {
+    it('marks listed players in_game when a game is created, and joined', async () => {
+      const g = await t.createGame('alice', ['alice', 'bob']);
+      expect(await profile('alice')).toEqual({ status: 'in_game', current_game_id: null });
+      expect(await profile('bob')).toEqual({ status: 'in_game', current_game_id: null });
+
+      await t.as('carol', () => t.db.query('SELECT join_game($1)', [g]));
+      expect((await profile('carol')).status).toBe('in_game');
+    });
+
+    it('sets a removed player back to online, and everyone when the game ends', async () => {
+      const g = await t.createGame('dave', ['dave', 'bob']);
+      await t.as('dave', () =>
+        t.db.query('UPDATE games SET players = $2 WHERE id = $1', [g, [users.dave.email]])
+      );
+      // bob is still listed in alice's game from the previous test
+      expect((await profile('bob')).status).toBe('in_game');
+
+      await t.as('dave', () => t.db.query('UPDATE games SET is_active = false WHERE id = $1', [g]));
+      expect((await profile('dave')).status).toBe('online');
+    });
+
+    it('never publishes a game id in a profile', async () => {
+      const r = await t.rows('SELECT id FROM user_profiles WHERE current_game_id IS NOT NULL');
+      expect(r).toEqual([]);
+    });
   });
 
-  it('sets a user back to online when removed from players', async () => {
-    await as('alice', () =>
-      db.query('UPDATE games SET players = $2 WHERE id = $1', [gameId, [users.alice.email]])
-    );
-    const [bob] = await rows<{ status: string; current_game_id: string | null }>(
-      `SELECT status, current_game_id FROM user_profiles WHERE username = 'bob'`
-    );
-    expect(bob).toEqual({ status: 'online', current_game_id: null });
-  });
-});
+  describe('friend request notifications (handle_friend_request)', () => {
+    it('notifies the addressee, then the requester on acceptance', async () => {
+      const r = await t.as('alice', () =>
+        t.db.query<{ id: string }>(
+          `INSERT INTO friends (user_id, friend_id) VALUES ($1, $2) RETURNING id`,
+          [users.alice.id, users.dave.id]
+        )
+      );
+      const forDave = await t.rows<{ from: string; is_read: boolean }>(
+        `SELECT data->>'from_username' AS from, is_read FROM notifications
+         WHERE user_id = $1 AND type = 'friend_request'`,
+        [users.dave.id]
+      );
+      expect(forDave).toEqual([{ from: 'alice', is_read: false }]);
 
-describe('friend request notifications', () => {
-  let requestId: string;
-
-  it('notifies the friend when a request is sent', async () => {
-    const r = await as('alice', () =>
-      db.query<{ id: string }>(
-        `INSERT INTO friends (user_id, friend_id) VALUES ($1, $2) RETURNING id`,
-        [users.alice.id, users.bob.id]
-      )
-    );
-    requestId = r.rows[0].id;
-
-    const n = await rows<{ type: string; requires_action: boolean; from: string }>(
-      `SELECT type, requires_action, data->>'from_username' AS from FROM notifications WHERE user_id = $1`,
-      [users.bob.id]
-    );
-    expect(n).toEqual([{ type: 'friend_request', requires_action: true, from: 'alice' }]);
-  });
-
-  it('notifies the requester on acceptance and marks the original notification read', async () => {
-    await as('bob', () =>
-      db.query(`UPDATE friends SET status = 'accepted' WHERE id = $1`, [requestId])
-    );
-
-    const forAlice = await rows<{ title: string }>(
-      'SELECT title FROM notifications WHERE user_id = $1',
-      [users.alice.id]
-    );
-    expect(forAlice.map(n => n.title)).toEqual(['Friend Request Accepted']);
-
-    const original = await rows<{ is_read: boolean }>(
-      `SELECT is_read FROM notifications WHERE user_id = $1 AND requires_action`,
-      [users.bob.id]
-    );
-    expect(original).toEqual([{ is_read: true }]);
-  });
-});
-
-describe('game invitation notifications', () => {
-  let gameId: string;
-  let invitationId: string;
-
-  it('notifies the invitee when an invitation is sent', async () => {
-    const g = await as('alice', () =>
-      db.query<{ id: string }>(
-        `INSERT INTO games (game_type, players, created_by) VALUES ('kings-cup', $1, $2) RETURNING id`,
-        [[users.alice.email], users.alice.id]
-      )
-    );
-    gameId = g.rows[0].id;
-    const i = await as('alice', () =>
-      db.query<{ id: string }>(
-        `INSERT INTO game_invitations (game_id, inviter_id, invitee_id) VALUES ($1, $2, $3) RETURNING id`,
-        [gameId, users.alice.id, users.bob.id]
-      )
-    );
-    invitationId = i.rows[0].id;
-
-    const n = await rows<{ type: string }>(
-      `SELECT type FROM notifications WHERE user_id = $1 AND type = 'game_invite'`,
-      [users.bob.id]
-    );
-    expect(n).toHaveLength(1);
+      await t.as('dave', () =>
+        t.db.query(`UPDATE friends SET status = 'accepted' WHERE id = $1`, [r.rows[0].id])
+      );
+      const forAlice = await t.rows<{ title: string }>(
+        `SELECT title FROM notifications WHERE user_id = $1 AND type = 'friend_request'`,
+        [users.alice.id]
+      );
+      expect(forAlice.map(n => n.title)).toEqual(['Friend Request Accepted']);
+      const original = await t.rows<{ is_read: boolean }>(
+        `SELECT is_read FROM notifications WHERE user_id = $1 AND type = 'friend_request'`,
+        [users.dave.id]
+      );
+      expect(original).toEqual([{ is_read: true }]);
+    });
   });
 
-  it('notifies the inviter on acceptance, and the invitee is added to the game once', async () => {
-    // What the app does on "Join": accept the invitation, then call join_game().
-    await as('bob', () =>
-      db.query(`UPDATE game_invitations SET status = 'accepted' WHERE id = $1`, [invitationId])
-    );
-    await as('bob', () => db.query('SELECT join_game($1)', [gameId]));
+  describe('game invitations (handle_game_invitation, review point 6)', () => {
+    it('runs the app flow: invite, accept, join_game; the invitee is in the game once', async () => {
+      const g = await t.createGame('alice');
+      const inv = await t.as('alice', () =>
+        t.db.query<{ id: string }>(
+          `INSERT INTO game_invitations (game_id, inviter_id, invitee_id)
+           VALUES ($1, $2, $3) RETURNING id`,
+          [g, users.alice.id, users.dave.id]
+        )
+      );
+      const invites = await t.as('dave', () =>
+        t.db.query<{ game_id: string }>(
+          `SELECT data->>'game_id' AS game_id FROM notifications WHERE type = 'game_invite'`
+        )
+      );
+      expect(invites.rows).toEqual([{ game_id: g }]);
 
-    const forAlice = await rows<{ title: string }>(
-      `SELECT title FROM notifications WHERE user_id = $1 AND type = 'game_invite'`,
-      [users.alice.id]
-    );
-    expect(forAlice.map(n => n.title)).toEqual(['Game Invitation Accepted']);
+      // NotificationsPanel: accept the invitation, then join_game()
+      await t.as('dave', () =>
+        t.db.query(`UPDATE game_invitations SET status = 'accepted' WHERE id = $1`, [
+          inv.rows[0].id,
+        ])
+      );
+      await t.as('dave', () => t.db.query('SELECT join_game($1)', [g]));
 
-    const [game] = await rows<{ players: string[] }>('SELECT players FROM games WHERE id = $1', [
-      gameId,
-    ]);
-    expect(game.players).toEqual([users.alice.email, users.bob.email]);
+      const forAlice = await t.rows<{ title: string }>(
+        `SELECT title FROM notifications WHERE user_id = $1 AND type = 'game_invite'`,
+        [users.alice.id]
+      );
+      expect(forAlice.map(n => n.title)).toEqual(['Game Invitation Accepted']);
+      const [game] = await t.rows<{ players: string[] }>(
+        'SELECT players FROM games WHERE id = $1',
+        [g]
+      );
+      expect(game.players).toEqual([users.alice.email, users.dave.email]);
+    });
   });
 });

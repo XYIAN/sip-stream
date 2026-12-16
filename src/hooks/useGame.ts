@@ -15,14 +15,25 @@ export function useGame(gameId: string) {
   useEffect(() => {
     if (!supabase || !gameId) return;
 
-    // Fetch initial game data
-    async function fetchGame() {
+    // Only a game's players can read it, and the dashboard link is how a game is shared, so
+    // opening the link of a game you are not in yet joins it (join_game() adds you once, and
+    // fails for an unknown id or an ended game). History is fetched after that, because it is
+    // only readable once you are a player.
+    async function loadGame() {
       if (!supabase) return;
       try {
-        const { data, error } = await supabase.from('games').select('*').eq('id', gameId).single();
+        const fetchGame = () => supabase.from('games').select('*').eq('id', gameId).maybeSingle();
+
+        let { data, error } = await fetchGame();
+        if (!error && !data) {
+          const { error: joinError } = await supabase.rpc('join_game', { p_game_id: gameId });
+          if (!joinError) ({ data, error } = await fetchGame());
+        }
 
         if (error) throw error;
+        if (!data) throw new Error('Game not found');
         setGame(data);
+        await fetchHistory();
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Failed to fetch game');
       } finally {
@@ -30,7 +41,6 @@ export function useGame(gameId: string) {
       }
     }
 
-    // Fetch game history
     async function fetchHistory() {
       if (!supabase) return;
       try {
@@ -47,8 +57,7 @@ export function useGame(gameId: string) {
       }
     }
 
-    fetchGame();
-    fetchHistory();
+    loadGame();
 
     // Subscribe to real-time updates
     const gameSubscription = supabase

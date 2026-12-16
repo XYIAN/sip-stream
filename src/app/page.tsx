@@ -52,15 +52,12 @@ export default function HomePage() {
     setJoining(true);
 
     try {
-      // Check if game exists
-      const { data: game, error } = await supabase
-        .from('games')
-        .select('*')
-        .eq('id', gameId)
-        .eq('is_active', true)
-        .single();
+      // Join by id. Only a game's players can read it, so there is nothing to look up first:
+      // join_game() finds the game itself, adds the caller once, and fails if the id is
+      // unknown or the game has ended (supabase/migrations/20261215000000_tighten_rls.sql).
+      const { error: joinError } = await supabase.rpc('join_game', { p_game_id: gameId });
 
-      if (error || !game) {
+      if (joinError) {
         toast.current?.show({
           severity: 'error',
           summary: 'Game Not Found',
@@ -68,14 +65,6 @@ export default function HomePage() {
           life: 3000,
         });
         return;
-      }
-
-      // Add user to game if not already in it. join_game() is a database function because
-      // row-level security only lets existing players update a game (see
-      // supabase/migrations/20261215000000_tighten_games_rls.sql).
-      if (!game.players.includes(user.email || 'Anonymous')) {
-        const { error: joinError } = await supabase.rpc('join_game', { p_game_id: gameId });
-        if (joinError) throw joinError;
       }
 
       toast.current?.show({
