@@ -107,3 +107,4 @@ All notable changes to SipStream will be documented in this file.
 - Real-time features
 - Mobile-first design
 - Social features foundation
+- Rework the Supabase, auth, notifications, friends and game-tips effects so none sets state synchronously; `react-hooks/set-state-in-effect` is back to its default `error` and there are no hook warnings left. Remove the unused `useFriends` hook.

@@ -8,6 +8,7 @@ import { Badge } from 'primereact/badge';
 import { useAuth } from '../hooks/useAuth';
 import { Notification, UserProfile } from '../lib/types/database';
 import { subscribeToUserNotifications } from '../lib/notification-subscription';
+import { fetchNotifications } from '../lib/queries';
 
 interface NotificationsPanelProps {
   visible: boolean;
@@ -23,24 +24,6 @@ export function NotificationsPanel({ visible, onHide }: NotificationsPanelProps)
   const [loading, setLoading] = useState(false);
   const toast = useRef<Toast>(null);
   const { supabase, user } = useAuth();
-
-  async function fetchNotifications() {
-    if (!supabase || !user) return;
-
-    try {
-      const { data, error } = await supabase
-        .from('notifications')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false })
-        .limit(50);
-
-      if (error) throw error;
-      setNotifications(data || []);
-    } catch (err) {
-      console.error('Error fetching notifications:', err);
-    }
-  }
 
   async function markAsRead(notificationId: string) {
     if (!supabase || !user) return;
@@ -230,13 +213,28 @@ export function NotificationsPanel({ visible, onHide }: NotificationsPanelProps)
   useEffect(() => {
     if (!visible || !supabase || !user) return;
 
-    fetchNotifications();
-    // Return the cleanup so the realtime channel is removed when the panel closes or the
-    // user changes, instead of staying subscribed.
-    return subscribeToUserNotifications<NotificationWithUser>(supabase, user.id, row =>
-      setNotifications(prev => [row, ...prev])
+    // `active` stops a slow fetch from overwriting state after the panel closed or the user
+    // changed. State is only set in the promise callback, never synchronously in the effect.
+    let active = true;
+    fetchNotifications(supabase, user.id).then(
+      rows => {
+        if (active) setNotifications(rows);
+      },
+      err => console.error('Error fetching notifications:', err)
     );
-  }, [visible, user]);
+
+    // Remove the realtime channel when the panel closes or the user changes (#17).
+    const unsubscribe = subscribeToUserNotifications<NotificationWithUser>(
+      supabase,
+      user.id,
+      row => setNotifications(prev => [row, ...prev])
+    );
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [visible, supabase, user]);
 
   const unreadCount = notifications.filter(n => !n.is_read).length;
 
