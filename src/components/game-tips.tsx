@@ -52,31 +52,33 @@ const gameTips = {
   ],
 };
 
+function tipsFor(gameType: string) {
+  return gameTips[gameType as keyof typeof gameTips] || gameTips['kings-cup'];
+}
+
 export function GameTips({ gameType }: GameTipsProps) {
-  const [currentTip, setCurrentTip] = useState('');
+  const tips = tipsFor(gameType);
   const [tipIndex, setTipIndex] = useState(0);
+  const [shownGameType, setShownGameType] = useState(gameType);
 
-  useEffect(() => {
-    const tips = gameTips[gameType as keyof typeof gameTips] || gameTips['kings-cup'];
-    setCurrentTip(tips[0]);
+  // Start from the first tip when the game type changes. Adjusting state while rendering
+  // (rather than in an effect) is React's recommended pattern for resetting state on a prop
+  // change: https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes
+  if (shownGameType !== gameType) {
+    setShownGameType(gameType);
     setTipIndex(0);
-  }, [gameType]);
+  }
 
   useEffect(() => {
-    const tips = gameTips[gameType as keyof typeof gameTips] || gameTips['kings-cup'];
-
+    const count = tipsFor(gameType).length;
     const interval = setInterval(() => {
-      setTipIndex(prev => {
-        const newIndex = (prev + 1) % tips.length;
-        setCurrentTip(tips[newIndex]);
-        return newIndex;
-      });
+      setTipIndex(prev => (prev + 1) % count);
     }, 8000); // Change tip every 8 seconds
 
     return () => clearInterval(interval);
   }, [gameType]);
 
-  const tips = gameTips[gameType as keyof typeof gameTips] || gameTips['kings-cup'];
+  const currentTip = tips[tipIndex % tips.length];
 
   return (
     <div className="fixed bottom-4 left-4 right-4 z-10">

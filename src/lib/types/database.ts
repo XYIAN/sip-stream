@@ -1,3 +1,8 @@
+// The database schema as TypeScript, in the shape supabase-js expects (the same shape
+// `supabase gen types typescript` produces): every table has Row, Insert, Update and
+// Relationships, and the schema has Views, Functions, Enums and CompositeTypes. supabase-js
+// 2.120 checks that shape strictly and types every query as `never` if it is missing.
+// Relationships list only foreign keys between public tables; user ids reference auth.users.
 export interface Database {
   public: {
     Tables: {
@@ -35,6 +40,15 @@ export interface Database {
           created_at?: string;
           updated_at?: string;
         };
+        Relationships: [
+          {
+            foreignKeyName: 'user_profiles_current_game_id_fkey';
+            columns: ['current_game_id'];
+            isOneToOne: false;
+            referencedRelation: 'games';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       friends: {
         Row: {
@@ -61,6 +75,7 @@ export interface Database {
           created_at?: string;
           updated_at?: string;
         };
+        Relationships: [];
       };
       notifications: {
         Row: {
@@ -96,6 +111,7 @@ export interface Database {
           requires_action?: boolean;
           created_at?: string;
         };
+        Relationships: [];
       };
       game_invitations: {
         Row: {
@@ -125,6 +141,15 @@ export interface Database {
           expires_at?: string;
           created_at?: string;
         };
+        Relationships: [
+          {
+            foreignKeyName: 'game_invitations_game_id_fkey';
+            columns: ['game_id'];
+            isOneToOne: false;
+            referencedRelation: 'games';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       games: {
         Row: {
@@ -157,6 +182,7 @@ export interface Database {
           is_active?: boolean;
           created_by?: string;
         };
+        Relationships: [];
       };
       game_history: {
         Row: {
@@ -183,8 +209,21 @@ export interface Database {
           player?: string;
           details?: Record<string, unknown>;
         };
+        Relationships: [
+          {
+            foreignKeyName: 'game_history_game_id_fkey';
+            columns: ['game_id'];
+            isOneToOne: false;
+            referencedRelation: 'games';
+            referencedColumns: ['id'];
+          },
+        ];
       };
     };
+    Views: { [_ in never]: never };
+    Functions: { [_ in never]: never };
+    Enums: { [_ in never]: never };
+    CompositeTypes: { [_ in never]: never };
   };
 }
 
