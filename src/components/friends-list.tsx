@@ -8,15 +8,12 @@ import { Toast } from 'primereact/toast';
 import { Avatar } from 'primereact/avatar';
 import { Badge } from 'primereact/badge';
 import { useAuth } from '../hooks/useAuth';
-import { UserProfile, Friend } from '../lib/types/database';
+import { UserProfile } from '../lib/types/database';
+import { fetchAcceptedFriends, type FriendWithProfile } from '../lib/queries';
 
 interface FriendsListProps {
   visible: boolean;
   onHide: () => void;
-}
-
-interface FriendWithProfile extends Friend {
-  friend_profile: UserProfile;
 }
 
 export function FriendsList({ visible, onHide }: FriendsListProps) {
@@ -29,34 +26,6 @@ export function FriendsList({ visible, onHide }: FriendsListProps) {
   const [searching, setSearching] = useState(false);
   const toast = useRef<Toast>(null);
   const { supabase, user } = useAuth();
-
-  async function fetchFriends() {
-    if (!supabase || !user) return;
-
-    try {
-      const { data, error } = await supabase
-        .from('friends')
-        .select(
-          `
-          *,
-          friend_profile:user_profiles!friends_friend_id_fkey(*)
-        `
-        )
-        .eq('user_id', user.id)
-        .eq('status', 'accepted');
-
-      if (error) throw error;
-      setFriends(data || []);
-    } catch (err) {
-      console.error('Error fetching friends:', err);
-      toast.current?.show({
-        severity: 'error',
-        summary: 'Error',
-        detail: 'Failed to load friends',
-        life: 3000,
-      });
-    }
-  }
 
   async function searchUsers(query: string) {
     if (!supabase || !user || !query.trim()) {
@@ -188,10 +157,31 @@ export function FriendsList({ visible, onHide }: FriendsListProps) {
   }
 
   useEffect(() => {
-    if (visible && user) {
-      fetchFriends();
-    }
-  }, [visible, user]);
+    if (!visible || !supabase || !user) return;
+
+    // State is only set in the promise callbacks, and not after the list closes.
+    let active = true;
+    fetchAcceptedFriends(supabase, user.id).then(
+      rows => {
+        if (active) setFriends(rows);
+      },
+      err => {
+        console.error('Error fetching friends:', err);
+        if (active) {
+          toast.current?.show({
+            severity: 'error',
+            summary: 'Error',
+            detail: 'Failed to load friends',
+            life: 3000,
+          });
+        }
+      }
+    );
+
+    return () => {
+      active = false;
+    };
+  }, [visible, supabase, user]);
 
   const filteredFriends = friends.filter(
     friend =>
