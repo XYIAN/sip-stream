@@ -66,8 +66,11 @@ test('closing a sheet gives focus back to what opened it', async ({ page }) => {
   await tile(page, 'Ben').focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog', { name: 'Ben' }).getByRole('button').first()).toBeFocused();
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  // PrimeReact listens for Escape a moment after it moves the focus, so one press can be too early.
+  await expect(async () => {
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 500 });
+  }).toPass({ timeout: 5_000 });
   await expect(tile(page, 'Ben')).toBeFocused();
 });
 
