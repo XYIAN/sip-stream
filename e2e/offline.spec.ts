@@ -76,7 +76,8 @@ test('a new version waits to be accepted, then clears out the old one', async ({
   await expect(update).toBeVisible();
   expect(await inCharge()).toMatch(/sw\.js$/);
 
-  await update.click();
+  // Accepting reloads the page once the new version has taken over.
+  await Promise.all([page.waitForEvent('load'), update.click()]);
   await expect.poll(inCharge).toMatch(/newer$/);
   expect(await page.evaluate(() => caches.keys())).not.toContain('sipstream-old');
 });
