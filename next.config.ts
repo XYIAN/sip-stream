@@ -7,7 +7,7 @@ import type { NextConfig } from 'next';
 // X-XSS-Protection is intentionally absent: it is obsolete and can introduce XSS in old
 // browsers. `frame-ancestors 'none'` is the modern replacement for X-Frame-Options; both are
 // sent so older browsers are covered. A full Content-Security-Policy is not set here because
-// Next's inline scripts and PrimeReact's inline styles need a nonce-based policy first.
+// Next's inline scripts need a nonce-based policy first.
 export const securityHeaders = [
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
@@ -15,18 +15,23 @@ export const securityHeaders = [
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
 ];
 
+/** Addresses from the version with accounts. Temporary, so a browser never remembers them. */
+const retired: [source: string, destination: string][] = [
+  ['/create', '/new'],
+  ['/login', '/'],
+  ['/friends', '/'],
+  ['/notifications', '/'],
+  ['/:gameid/dashboard', '/play'],
+  ['/:gameid/history', '/past'],
+];
+
 const nextConfig: NextConfig = {
-  /* config options here */
-  images: {
-    unoptimized: true,
-  },
+  images: { unoptimized: true },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
   },
-  serverExternalPackages: ['@supabase/supabase-js'],
-  env: {
-    NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
-    NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+  async redirects() {
+    return retired.map(([source, destination]) => ({ source, destination, permanent: false }));
   },
 };
 

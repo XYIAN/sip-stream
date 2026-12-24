@@ -2,134 +2,213 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Global background setup */
-body {
-  background-image: url('/bg-1.png');
-  background-attachment: fixed;
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  min-height: 100vh;
-  margin: 0;
-  padding: 0;
-}
-
-/* Remove any overriding background styles */
-* {
-  box-sizing: border-box;
-}
-
-/* Glossy animations and transitions */
-@layer components {
-  .glossy-card {
-    @apply bg-white/10 backdrop-blur-md border border-white/20 rounded-xl shadow-2xl;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  .glossy-card:hover {
-    @apply bg-white/15 border-white/30 shadow-2xl;
-    transform: translateY(-2px);
-  }
-
-  .glossy-button {
-    @apply bg-gradient-to-r from-orange-500/90 to-red-500/90 backdrop-blur-sm border border-white/20 rounded-lg shadow-lg;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  .glossy-button:hover {
-    @apply from-orange-400 to-red-400 shadow-xl;
-    transform: translateY(-1px) scale(1.02);
-  }
-
-  .glossy-input {
-    @apply bg-white/10 backdrop-blur-sm border border-white/20 rounded-lg;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  .glossy-input:focus {
-    @apply bg-white/15 border-white/40 shadow-lg;
-    transform: scale(1.02);
-  }
-
-  .fade-in {
-    animation: fadeIn 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  .slide-up {
-    animation: slideUp 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  .scale-in {
-    animation: scaleIn 0.5s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes slideUp {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes scaleIn {
-  from {
-    opacity: 0;
-    transform: scale(0.9);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-/* PrimeReact customizations for glossy theme */
-.p-button {
-  @apply glossy-button;
-}
-
-.p-inputtext {
-  @apply glossy-input;
-}
-
-.p-dropdown {
-  @apply glossy-input;
-}
-
-.p-password {
-  @apply glossy-input;
-}
-
-/* Smooth scrolling */
-html {
-  scroll-behavior: smooth;
-}
-
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  color-scheme: dark;
+  --ground: #161412;
+  --panel: #24201c;
+  --line: #857a70;
+  --ink: #f6f1ea;
+  --ink-soft: #c9bfb4;
+  --accent: #f45d05;
+  --on-accent: #161412;
 }
 
 body {
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--ground);
+  color: var(--ink);
+}
+
+a {
+  text-decoration: underline;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+@layer components {
+  .screen,
+  .home {
+    @apply mx-auto flex min-h-dvh max-w-xl flex-col;
+  }
+  .home {
+    @apply justify-center gap-6 p-6;
+  }
+  .home-title,
+  .headline {
+    @apply text-5xl font-bold;
+  }
+  .screen-header {
+    @apply flex items-center gap-2 p-2;
+  }
+  .screen-title {
+    @apply flex-1 text-xl font-bold;
+  }
+  .screen-tools {
+    @apply flex;
+  }
+  .screen-body {
+    @apply flex flex-1 flex-col gap-6 p-4;
+  }
+  .action-bar {
+    @apply sticky bottom-0 flex flex-col gap-2 p-4;
+    background: var(--ground);
+    border-top: 1px solid var(--line);
+  }
+  .stack {
+    @apply flex flex-col gap-3;
+  }
+
+  .button {
+    @apply flex min-h-12 items-center justify-center rounded-lg px-5 py-3 text-lg font-semibold no-underline;
+    border: 1px solid var(--line);
+  }
+  .button:disabled {
+    @apply cursor-not-allowed opacity-50;
+  }
+  .button-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+  }
+  .button-quiet {
+    border-color: transparent;
+    text-decoration: underline;
+  }
+  .icon-button {
+    @apply inline-flex h-12 w-12 items-center justify-center rounded-lg no-underline disabled:opacity-40;
+  }
+
+  .label,
+  .legend {
+    @apply mb-2 block font-semibold;
+  }
+  .input {
+    @apply min-h-12 w-full rounded-lg px-4 text-lg;
+    background: var(--panel);
+    border: 1px solid var(--line);
+  }
+  .field-row {
+    @apply flex gap-2;
+  }
+  .problem {
+    @apply mt-1;
+  }
+  .choices {
+    @apply flex flex-col gap-2;
+  }
+  .choice {
+    @apply flex min-h-12 items-start gap-3 rounded-lg p-3;
+    border: 1px solid var(--line);
+  }
+  .choice strong,
+  .choice small {
+    @apply block;
+  }
+  .check {
+    @apply flex min-h-12 items-center gap-2;
+  }
+  .rows {
+    @apply flex flex-col;
+  }
+  .row {
+    @apply flex items-center gap-2;
+    border-bottom: 1px solid var(--line);
+  }
+  .row-name {
+    @apply flex-1;
+  }
+  .card-row {
+    @apply flex w-full flex-col py-3 text-left;
+    border-bottom: 1px solid var(--line);
+  }
+  .past-game {
+    @apply flex flex-col gap-2 py-4;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .turn {
+    @apply text-2xl;
+  }
+  .turn-name {
+    @apply font-bold;
+  }
+  .card {
+    @apply rounded-xl p-6;
+    background: var(--ink);
+    color: var(--ground);
+  }
+  .card-rank {
+    @apply text-4xl font-bold;
+  }
+  .card-title {
+    @apply text-2xl font-bold;
+  }
+  .card-back {
+    background: var(--panel);
+    color: var(--ink);
+  }
+  .outcome {
+    @apply min-h-6;
+  }
+  .tiles {
+    @apply grid grid-cols-3 gap-2 sm:grid-cols-4;
+  }
+  .tile {
+    @apply flex min-h-16 flex-col items-center justify-center rounded-lg p-2 disabled:opacity-50;
+    border: 1px solid var(--line);
+  }
+  .tile[data-turn] {
+    border: 3px solid var(--accent);
+  }
+  .tile[aria-pressed='true'] {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .tile-name {
+    @apply max-w-full truncate font-semibold;
+  }
+  .tile-status {
+    @apply min-h-5 text-sm;
+  }
+  .notes,
+  .tally,
+  .log,
+  .prose {
+    @apply flex flex-col gap-2;
+  }
+  .prose ul {
+    @apply flex list-disc flex-col gap-2 pl-5;
+  }
+  .tally li {
+    @apply flex justify-between;
+  }
+  .muted {
+    color: var(--ink-soft);
+  }
+  .notice {
+    @apply rounded-lg p-3;
+    border: 1px solid var(--accent);
+  }
+
+  .sheet-mask {
+    @apply p-0 sm:p-6;
+    align-items: flex-end !important;
+    background: rgb(0 0 0 / 0.7);
+  }
+  .sheet {
+    @apply w-full max-w-xl overflow-y-auto rounded-t-2xl p-5 sm:my-auto sm:rounded-2xl;
+    max-height: 90dvh;
+    background: var(--panel);
+  }
+  .sheet-header {
+    @apply mb-3 flex items-center justify-between;
+  }
+  .sheet-title {
+    @apply text-2xl font-bold;
+  }
+  .sheet-content {
+    @apply flex flex-col gap-4;
+  }
 }
