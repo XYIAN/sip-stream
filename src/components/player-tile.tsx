@@ -1,5 +1,6 @@
 import type { Player } from '@/domain/types';
 import { sips } from '@/domain/wording';
+import { Cup } from './cup';
 
 interface PlayerTileProps {
   player: Player;
@@ -10,7 +11,8 @@ interface PlayerTileProps {
 }
 
 export function PlayerTile({ player, isTurn, pick, onPress }: PlayerTileProps) {
-  const status = !player.sipping ? 'no sips' : player.owed > 0 ? `owes ${sips(player.owed)}` : '';
+  const { name, owed, sipping } = player;
+  const status = !sipping ? 'no sips' : owed > 0 ? `owes ${sips(owed)}` : 'all clear';
   return (
     <button
       type="button"
@@ -20,7 +22,8 @@ export function PlayerTile({ player, isTurn, pick, onPress }: PlayerTileProps) {
       disabled={pick ? !pick.allowed : false}
       onClick={onPress}
     >
-      <span className="tile-name">{player.name}</span>
+      <Cup owed={owed} empty={!sipping} />
+      <span className="tile-name">{name}</span>
       <span className="tile-status">{status}</span>
     </button>
   );

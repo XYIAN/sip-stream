@@ -38,7 +38,7 @@ export default function PastPage() {
       </ul>
       {games.length > 0 && (
         <>
-          <p className="muted">The last {MAX_PAST_GAMES} games are kept, on this phone only.</p>
+          <p className="muted">The last {MAX_PAST_GAMES} games are kept, on this device only.</p>
           <Button
             className="button button-quiet"
             label="Delete past games"

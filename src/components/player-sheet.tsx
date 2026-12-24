@@ -4,13 +4,15 @@ import { sips } from '@/domain/wording';
 import { Sheet } from './sheet';
 
 interface PlayerSheetProps {
+  /** Stays set while the sheet closes, so focus can go back to the tile. */
   player: Player | undefined;
+  open: boolean;
   canLeave: boolean;
   act: (action: GameAction) => void;
   onClose: () => void;
 }
 
-export function PlayerSheet({ player, canLeave, act, onClose }: PlayerSheetProps) {
+export function PlayerSheet({ player, open, canLeave, act, onClose }: PlayerSheetProps) {
   if (!player) return null;
   const { id: playerId, name, owed, taken, sipping } = player;
   const actAndClose = (action: GameAction) => {
@@ -19,7 +21,7 @@ export function PlayerSheet({ player, canLeave, act, onClose }: PlayerSheetProps
   };
 
   return (
-    <Sheet title={name} open onClose={onClose}>
+    <Sheet title={name} open={open} onClose={onClose}>
       <p>
         {sipping ? `Owes ${sips(owed)}. ` : 'Playing without sips. '}
         Taken so far: {taken}.

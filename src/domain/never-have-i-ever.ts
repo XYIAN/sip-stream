@@ -55,7 +55,7 @@ export const STATEMENTS: readonly string[] = [
 export function neverHaveIEverDeck(): Card[] {
   return STATEMENTS.map((statement, index) => ({
     id: `never-${index}`,
-    title: 'Never have I ever…',
+    title: 'Never have I ever',
     text: `…${statement}.`,
     target: 'any',
     sips: 1,

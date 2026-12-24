@@ -3,6 +3,7 @@ import { Button } from 'primereact/button';
 import { playing } from '@/domain/players';
 import type { Game, GameAction } from '@/domain/types';
 import { GameLog } from './game-log';
+import { LookControls } from './look-controls';
 import { NameForm } from './name-form';
 import { Sheet } from './sheet';
 
@@ -43,6 +44,7 @@ export function GameMenu({ game, open, act, onClose }: GameMenuProps) {
           }}
         />
       </div>
+      <LookControls />
       <details className="details">
         <summary>What has happened</summary>
         <GameLog game={game} />

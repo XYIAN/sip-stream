@@ -10,12 +10,14 @@ interface ScreenProps {
   /** Pinned to the bottom of the screen, within reach of a thumb. */
   actions?: ReactNode;
   tools?: ReactNode;
+  /** The table splits into two columns when there is room. */
+  layout?: 'column' | 'table';
 }
 
-export function Screen({ title, children, actions, tools }: ScreenProps) {
+export function Screen({ title, children, actions, tools, layout = 'column' }: ScreenProps) {
   const { saveFailed } = useAppData();
   return (
-    <div className="screen">
+    <div className="screen" data-layout={layout}>
       <header className="screen-header">
         <Link href="/" className="icon-button" aria-label="Home">
           <i className="pi pi-arrow-left" aria-hidden="true" />

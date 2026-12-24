@@ -20,7 +20,8 @@ export function Table({ game }: { game: Game }) {
   const { act, undo, canUndo } = useAppData();
   const [picks, setPicks] = useState<string[]>([]);
   const [rule, setRule] = useState('');
-  const [openPlayerId, setOpenPlayerId] = useState<string | null>(null);
+  const [openPlayerId, setOpenPlayerId] = useState('');
+  const [playerOpen, setPlayerOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
   const { current } = game;
@@ -36,6 +37,11 @@ export function Table({ game }: { game: Game }) {
     const without = picks.filter(pick => pick !== id);
     if (without.length < picks.length) setPicks(without);
     else setPicks(current && picksMany(current) ? [...picks, id] : [id]);
+  }
+
+  function openPlayer(id: string) {
+    setOpenPlayerId(id);
+    setPlayerOpen(true);
   }
 
   function clearChoices() {
@@ -64,6 +70,7 @@ export function Table({ game }: { game: Game }) {
 
   return (
     <Screen
+      layout="table"
       title={GAME_NAMES[game.type]}
       tools={
         <>
@@ -108,61 +115,67 @@ export function Table({ game }: { game: Game }) {
         </>
       }
     >
-      <p className="turn">
-        <span className="turn-name">{turnName}</span>, it is your turn
-      </p>
+      <div className="table-card">
+        <p className="turn">
+          <span className="turn-name">{turnName}</span>, it is your turn
+        </p>
 
-      <div role="status">
-        {current ? (
-          <CardView key={current.id} card={current} />
-        ) : (
-          <CardBack left={game.deck.length} />
-        )}
-      </div>
-
-      {asksForRule && (
-        <div>
-          <label htmlFor="house-rule" className="label">
-            Your rule
-          </label>
-          <InputText
-            id="house-rule"
-            className="input"
-            value={rule}
-            maxLength={MAX_RULE}
-            autoComplete="off"
-            onChange={event => setRule(event.target.value)}
-          />
+        <div role="status">
+          {current ? (
+            <CardView key={current.id} card={current} />
+          ) : (
+            <CardBack left={game.deck.length} />
+          )}
         </div>
-      )}
 
-      <p className="outcome" aria-live="polite">
-        {outcome()}
-      </p>
+        {asksForRule && (
+          <div>
+            <label htmlFor="house-rule" className="label">
+              Your rule
+            </label>
+            <InputText
+              id="house-rule"
+              className="input"
+              value={rule}
+              maxLength={MAX_RULE}
+              autoComplete="off"
+              onChange={event => setRule(event.target.value)}
+            />
+          </div>
+        )}
 
-      <div className="tiles" role="group" aria-label={picking ? 'Who is it?' : 'Players'}>
-        {seated.map(player => (
-          <PlayerTile
-            key={player.id}
-            player={player}
-            isTurn={player.id === game.turnId}
-            pick={
-              picking
-                ? { chosen: picks.includes(player.id), allowed: allowed.has(player.id) }
-                : undefined
-            }
-            onPress={() => (picking ? togglePick(player.id) : setOpenPlayerId(player.id))}
-          />
-        ))}
+        {!current && <p className="muted">Tap a name to give, take or pass on sips.</p>}
+        <p className="outcome" aria-live="polite">
+          {outcome()}
+        </p>
       </div>
 
-      <TableNotes game={game} />
+      <div className="table-players">
+        <div className="tiles" role="group" aria-label={picking ? 'Who is it?' : 'Players'}>
+          {seated.map(player => (
+            <PlayerTile
+              key={player.id}
+              player={player}
+              isTurn={player.id === game.turnId}
+              pick={
+                picking
+                  ? { chosen: picks.includes(player.id), allowed: allowed.has(player.id) }
+                  : undefined
+              }
+              onPress={() => (picking ? togglePick(player.id) : openPlayer(player.id))}
+            />
+          ))}
+        </div>
+
+        <TableNotes game={game} />
+      </div>
 
       <PlayerSheet
         player={seated.find(player => player.id === openPlayerId)}
+        open={playerOpen}
         canLeave={seated.length > MIN_PLAYERS}
         act={act}
-        onClose={() => setOpenPlayerId(null)}
+        onClose={() => setPlayerOpen(false)}
       />
       <GameMenu game={game} open={menuOpen} act={act} onClose={() => setMenuOpen(false)} />
       <CareNotice game={game} onAnswer={stopSips => act({ type: 'answer-prompt', stopSips })} />

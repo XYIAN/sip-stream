@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { Button } from 'primereact/button';
+import { useEffect, useRef } from 'react';
 import type { Game } from '@/domain/types';
 import { GAME_NAMES, wording } from '@/domain/wording';
 import { useAppData } from '@/state/app-data-provider';
@@ -11,6 +12,9 @@ import { Screen } from './screen';
 
 export function GameOver({ game }: { game: Game }) {
   const { undo, canUndo } = useAppData();
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus(), []);
+
   return (
     <Screen
       title={GAME_NAMES[game.type]}
@@ -23,7 +27,9 @@ export function GameOver({ game }: { game: Game }) {
         </>
       }
     >
-      <h2 className="headline">Game over</h2>
+      <h2 ref={heading} tabIndex={-1} className="headline">
+        Game over
+      </h2>
       <p>{wording(game.alcoholFree).finished}</p>
       <GameTally game={game} />
       <details className="details">
