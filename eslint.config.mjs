@@ -9,7 +9,7 @@ const eslintConfig = defineConfig([
     '.next/**',
     'out/**',
     'build/**',
-    'coverage/**',
+    'coverage/**', 'public/sw.js',
     'test-results/**',
     'playwright-report/**',
     'next-env.d.ts',
