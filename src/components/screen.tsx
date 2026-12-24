@@ -37,8 +37,10 @@ export function Screen({ title, children, actions, tools, layout = 'column' }: S
           this tab.
         </p>
       )}
-      <main className="screen-body">{children}</main>
-      {actions && <div className="action-bar">{actions}</div>}
+      <main className="screen-main">
+        <div className="screen-body">{children}</div>
+        {actions && <div className="action-bar">{actions}</div>}
+      </main>
     </div>
   );
 }

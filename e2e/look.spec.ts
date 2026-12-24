@@ -65,7 +65,7 @@ test('closing a sheet gives focus back to what opened it', async ({ page }) => {
   await startGame(page, 'Kings Cup');
   await tile(page, 'Ben').focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('dialog', { name: 'Ben' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Ben' }).getByRole('button').first()).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(tile(page, 'Ben')).toBeFocused();
