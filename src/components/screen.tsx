@@ -33,8 +33,7 @@ export function Screen({ title, children, actions, tools, layout = 'column' }: S
       </header>
       {saveFailed && (
         <p className="notice" role="status">
-          This browser will not let SipStream save. You can play, but the game is lost if you close
-          this tab.
+          SipStream cannot save in this tab. You can play, but the game is lost if you close it.
         </p>
       )}
       <main className="screen-main">

@@ -44,7 +44,7 @@ test('play goes on, with a warning, when the browser refuses to save', async ({ 
     };
   });
   await startGame(page, 'Kings Cup');
-  await expect(page.getByText('will not let SipStream save')).toBeVisible();
+  await expect(page.getByText('cannot save in this tab')).toBeVisible();
   await page.getByRole('button', { name: 'Draw a card' }).click();
   await expect(page.getByRole('article')).toBeVisible();
 });

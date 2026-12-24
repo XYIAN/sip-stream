@@ -27,6 +27,14 @@ export const tile = (page: Page, name: string) =>
     .getByRole('group', { name: /Players|Who is it/ })
     .getByRole('button', { name: new RegExp(`^${name}`) });
 
+export async function giveSips(page: Page, name: string, count: number) {
+  for (let i = 1; i <= count; i++) {
+    await tile(page, name).click();
+    await page.getByRole('button', { name: 'Broke a rule: give 1 sip' }).click();
+    await expect(tile(page, name)).toContainText(`owes ${i} sip`);
+  }
+}
+
 /** Plays until the game ends by itself, giving every choice to Ben. Returns the turns taken. */
 export async function playToTheEnd(page: Page): Promise<number> {
   const over = page.getByRole('heading', { name: 'Game over' });

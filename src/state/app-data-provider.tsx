@@ -11,13 +11,15 @@ import {
 } from 'react';
 import { play } from '@/domain/game';
 import type { Game, GameAction } from '@/domain/types';
-import { emptyData, type AppData } from '@/storage/app-data';
+import { emptyData, withGame, type AppData } from '@/storage/app-data';
 import { localAppStorage } from '@/storage/local-storage';
 
 const MAX_UNDO = 30;
 
 interface State {
   data: AppData;
+  /** False while the data is only what storage gave us, so it is not written straight back. */
+  changed: boolean;
   undo: Game[];
 }
 
@@ -39,7 +41,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const storage = localAppStorage(window);
-    const show = (data: AppData) => setState({ data, undo: [] });
+    const show = (data: AppData) => setState({ data, changed: false, undo: [] });
     storage.load().then(
       data => show(data ?? emptyData()),
       () => show(emptyData())
@@ -48,18 +50,19 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const data = state?.data ?? null;
+  const changed = state?.changed ?? false;
   useEffect(() => {
-    if (!data) return;
+    if (!data || !changed) return;
     localAppStorage(window)
       .save(data)
       .then(
         () => setSaveFailed(false),
         () => setSaveFailed(true)
       );
-  }, [data]);
+  }, [data, changed]);
 
   const update = useCallback((change: (data: AppData) => AppData) => {
-    setState(current => current && { data: change(current.data), undo: [] });
+    setState(current => current && { data: change(current.data), changed: true, undo: [] });
   }, []);
 
   const act = useCallback((action: GameAction) => {
@@ -70,7 +73,8 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       const game = play(before, action, at);
       if (game === before) return current;
       return {
-        data: { ...current.data, game },
+        data: withGame(current.data, game),
+        changed: true,
         undo: [...current.undo, before].slice(-MAX_UNDO),
       };
     });
@@ -80,7 +84,11 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     setState(current => {
       const game = current?.undo.at(-1);
       if (!current || !game) return current;
-      return { data: { ...current.data, game }, undo: current.undo.slice(0, -1) };
+      return {
+        data: withGame(current.data, game),
+        changed: true,
+        undo: current.undo.slice(0, -1),
+      };
     });
   }, []);
 

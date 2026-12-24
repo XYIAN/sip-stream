@@ -1,15 +1,17 @@
 import { starterCards } from '@/domain/custom-deck';
 import { play, type NewPlayer } from '@/domain/game';
+import { playing } from '@/domain/players';
 import type { CustomCard, Game } from '@/domain/types';
 
 export const MAX_PAST_GAMES = 20;
+export const DATA_VERSION = 1;
 
 /** Everything SipStream remembers, saved and loaded as one document. */
 export interface AppData {
-  version: 1;
+  version: typeof DATA_VERSION;
   /** The answer to the adults-only notice. Null until it is given. */
   audience: 'adults' | 'alcohol-free' | null;
-  /** Who played last, so a group does not type its names twice. */
+  /** Who is playing, or played last, so a group does not type its names twice. */
   roster: NewPlayer[];
   customCards: CustomCard[];
   /** The game on the table. It stays here after it ends, until the next one starts. */
@@ -19,7 +21,7 @@ export interface AppData {
 
 export function emptyData(): AppData {
   return {
-    version: 1,
+    version: DATA_VERSION,
     audience: null,
     roster: [],
     customCards: starterCards(),
@@ -28,19 +30,24 @@ export function emptyData(): AppData {
   };
 }
 
+/** Puts a game on the table, and remembers its players as they are now. */
+export function withGame(data: AppData, game: Game): AppData {
+  const roster = playing(game.players).map(({ name, sipping }) => ({ name, sipping }));
+  return { ...data, game, roster };
+}
+
 export function startGame(data: AppData, game: Game, at: number): AppData {
   const played =
     data.game && data.game.log.length > 0 ? [play(data.game, { type: 'finish' }, at)] : [];
   return {
-    ...data,
-    game,
+    ...withGame(data, game),
     past: [...played, ...data.past].slice(0, MAX_PAST_GAMES),
-    roster: game.players.map(({ name, sipping }) => ({ name, sipping })),
   };
 }
 
 export function finishedGames(data: AppData): Game[] {
-  return data.game?.finishedAt ? [data.game, ...data.past] : data.past;
+  const games = data.game?.finishedAt ? [data.game, ...data.past] : data.past;
+  return games.slice(0, MAX_PAST_GAMES);
 }
 
 export function clearFinishedGames(data: AppData): AppData {

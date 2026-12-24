@@ -35,6 +35,8 @@ export function useNewVersion(): (() => void) | null {
 
   if (!waiting) return null;
   return () => {
+    // Another tab may have accepted it already. Then it is running, and this tab only has to reload.
+    if (waiting.state !== 'installed') return window.location.reload();
     navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload(), {
       once: true,
     });
