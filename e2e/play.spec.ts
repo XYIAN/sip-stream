@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { answerNotice, playToTheEnd, startGame, tile } from './support';
+import { answerNotice, giveSips, playToTheEnd, startGame, tile } from './support';
 
 test.describe('a whole game, start to finish', () => {
   for (const [game, least, most] of [
@@ -61,6 +61,34 @@ test('people can join and leave part way', async ({ page }) => {
   await page.getByRole('button', { name: 'Leave the game' }).click();
   await expect(tile(page, 'Ana')).toHaveCount(0);
   await expect(page.getByText('Ben, it is your turn')).toBeVisible();
+});
+
+test('playing again starts with who was at the table, as they were', async ({ page }) => {
+  await startGame(page, 'Kings Cup');
+  await tile(page, 'Ana').click();
+  await page.getByRole('button', { name: 'Leave the game' }).click();
+  await tile(page, 'Ben').click();
+  await page.getByRole('button', { name: 'Play on without sips' }).click();
+  await page.getByRole('button', { name: 'Game menu' }).click();
+  await page.getByRole('button', { name: 'End the game' }).click();
+  await page.getByRole('link', { name: 'Play again' }).click();
+  await expect(page.getByRole('checkbox', { name: 'Ben takes sips' })).not.toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Cal takes sips' })).toBeChecked();
+  await expect(page.getByRole('checkbox')).toHaveCount(2);
+});
+
+test('a second tab follows along and does not cost the first its undo', async ({
+  page,
+  context,
+}) => {
+  await startGame(page, 'Kings Cup');
+  const second = await context.newPage();
+  await second.goto('/play');
+  await giveSips(page, 'Ana', 1);
+  await expect(tile(second, 'Ana')).toContainText('owes 1 sip');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(tile(page, 'Ana')).toContainText('all clear');
+  await expect(tile(second, 'Ana')).toContainText('all clear');
 });
 
 test('the custom deck can be changed and is dealt', async ({ page }) => {

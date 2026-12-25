@@ -10,12 +10,14 @@ interface ScreenProps {
   /** Pinned to the bottom of the screen, within reach of a thumb. */
   actions?: ReactNode;
   tools?: ReactNode;
+  /** The table splits into two columns when there is room. */
+  layout?: 'column' | 'table';
 }
 
-export function Screen({ title, children, actions, tools }: ScreenProps) {
+export function Screen({ title, children, actions, tools, layout = 'column' }: ScreenProps) {
   const { saveFailed } = useAppData();
   return (
-    <div className="screen">
+    <div className="screen" data-layout={layout}>
       <header className="screen-header">
         <Link href="/" className="icon-button" aria-label="Home">
           <i className="pi pi-arrow-left" aria-hidden="true" />
@@ -31,12 +33,13 @@ export function Screen({ title, children, actions, tools }: ScreenProps) {
       </header>
       {saveFailed && (
         <p className="notice" role="status">
-          This browser will not let SipStream save. You can play, but the game is lost if you close
-          this tab.
+          SipStream cannot save in this tab. You can play, but the game is lost if you close it.
         </p>
       )}
-      <main className="screen-body">{children}</main>
-      {actions && <div className="action-bar">{actions}</div>}
+      <main className="screen-main">
+        <div className="screen-body">{children}</div>
+        {actions && <div className="action-bar">{actions}</div>}
+      </main>
     </div>
   );
 }

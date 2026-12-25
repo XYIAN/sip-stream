@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: 'Playing safely' };
 
 export default function SafetyPage() {
   return (
-    <Screen title="Playing safely">
+    <Screen title="Playing safely" tools={<></>}>
       <section className="prose">
         <h2 className="legend">Get help now if someone</h2>
         <ul>
