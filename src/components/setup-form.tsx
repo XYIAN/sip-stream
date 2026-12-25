@@ -36,7 +36,7 @@ export function SetupForm({ data }: { data: AppData }) {
     missingPlayers > 0
       ? `Add ${missingPlayers === 1 ? '1 more player' : `${missingPlayers} players`} to start.`
       : missingCards > 0
-        ? `Your deck needs ${missingCards} more cards.`
+        ? `Your deck needs ${missingCards} more ${missingCards === 1 ? 'card' : 'cards'}.`
         : null;
 
   function changePlayer(name: string, sipping: boolean) {
@@ -96,7 +96,9 @@ export function SetupForm({ data }: { data: AppData }) {
         ))}
       </fieldset>
       {type === 'custom-deck' && (
-        <Link href="/deck">Change your cards ({data.customCards.length})</Link>
+        <Link href="/deck" className="text-link">
+          Change your cards ({data.customCards.length})
+        </Link>
       )}
 
       <section aria-labelledby="players-heading">

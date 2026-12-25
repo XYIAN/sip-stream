@@ -36,7 +36,9 @@ export function GameOver({ game }: { game: Game }) {
         <summary>What happened</summary>
         <GameLog game={game} />
       </details>
-      <Link href="/safety">Playing safely, and when to get help</Link>
+      <Link href="/safety" className="text-link">
+        Playing safely, and when to get help
+      </Link>
     </Screen>
   );
 }

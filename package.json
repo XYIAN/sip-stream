@@ -1,13 +1,14 @@
 {
   "name": "sip-stream",
   "version": "0.1.0",
+  "description": "Party card games for one phone in the middle of the table.",
   "private": true,
   "engines": {
     "node": ">=24"
   },
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build && node scripts/build-service-worker.mjs",
     "start": "next start",
     "lint": "eslint .",
     "test": "vitest run",
@@ -17,7 +18,7 @@
   "dependencies": {
     "next": "^16.5.3",
     "primeicons": "7.0.0",
-    "primereact": "^10.9.9",
+    "primereact": "~10.9.9",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zod": "^4.6.7"

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { answerNotice, startGame, tile } from './support';
+import { answerNotice, giveSips, startGame, tile } from './support';
 
 async function expectNoViolations(page: Page, screen: string) {
   const { violations } = await new AxeBuilder({ page })
@@ -66,18 +66,54 @@ test('closing a sheet gives focus back to what opened it', async ({ page }) => {
   await tile(page, 'Ben').focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog', { name: 'Ben' }).getByRole('button').first()).toBeFocused();
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  // PrimeReact listens for Escape a moment after it moves the focus, so one press can be too early.
+  await expect(async () => {
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 500 });
+  }).toPass({ timeout: 5_000 });
   await expect(tile(page, 'Ben')).toBeFocused();
 });
 
-test('every target is at least 44 by 44, and nothing scrolls sideways', async ({ page }) => {
-  await startGame(page, 'Kings Cup', ['Ana', 'Ben', 'Bartholomew Long']);
-  for (const path of ['/', '/new', '/play', '/deck', '/safety']) {
+test('focus moves to the main button when what held it is gone', async ({ page }) => {
+  await startGame(page, 'Kings Cup');
+  const draw = page.getByRole('button', { name: 'Draw a card' });
+  await tile(page, 'Cal').click();
+  await page.getByRole('button', { name: 'Leave the game' }).click();
+  await expect(draw).toBeFocused();
+
+  await giveSips(page, 'Ana', 5);
+  await page.getByRole('button', { name: 'Everyone took theirs' }).click();
+  await expect(page.getByRole('button', { name: 'Had some water' })).toBeFocused();
+  await page.getByRole('button', { name: 'Had some water' }).click();
+  await expect(draw).toBeFocused();
+});
+
+test('every screen has its own title', async ({ page }) => {
+  for (const [path, title] of [
+    ['/', 'SipStream'],
+    ['/new', 'New game | SipStream'],
+    ['/play', 'Play | SipStream'],
+    ['/deck', 'Your cards | SipStream'],
+    ['/past', 'Past games | SipStream'],
+    ['/safety', 'Playing safely | SipStream'],
+  ]) {
     await page.goto(path);
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page).toHaveTitle(title);
+  }
+});
+
+test('the auto theme follows the system in the middle of a game', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await startGame(page, 'Kings Cup');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+});
+
+test('every target is at least 44 by 44, and nothing scrolls sideways', async ({ page }) => {
+  const check = async (screen: string) => {
     const problems = await page.evaluate(() => {
-      const small = [...document.querySelectorAll('button, a.button, a.icon-button, label.segment')]
+      const small = [...document.querySelectorAll('button, a, summary, label:has(input)')]
         .filter(element => {
           const { width, height } = element.getBoundingClientRect();
           return width > 0 && (width < 44 || height < 44);
@@ -86,8 +122,25 @@ test('every target is at least 44 by 44, and nothing scrolls sideways', async ({
       const { scrollWidth, clientWidth } = document.documentElement;
       return scrollWidth > clientWidth ? [...small, 'scrolls sideways'] : small;
     });
-    expect.soft(problems, path).toEqual([]);
+    expect.soft(problems, screen).toEqual([]);
+  };
+
+  await page.goto('/');
+  await expect(page.getByRole('dialog', { name: 'Adults only' })).toBeVisible();
+  await check('notice');
+  await startGame(page, 'Custom Deck', ['Ana', 'Ben', 'Bartholomew Long']);
+  for (const path of ['/', '/new', '/play', '/deck', '/safety']) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await check(path);
   }
+  await page.goto('/play');
+  await page.getByRole('button', { name: 'Draw a card' }).click();
+  await page.getByRole('button', { name: 'Game menu' }).click();
+  await check('menu');
+  await page.getByRole('button', { name: 'End the game' }).click();
+  await expect(page.getByRole('heading', { name: 'Game over' })).toBeVisible();
+  await check('game over');
 });
 
 test('the main button stays within reach of a thumb', async ({ page }) => {

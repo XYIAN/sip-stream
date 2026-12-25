@@ -6,6 +6,7 @@ import {
   finishedGames,
   MAX_PAST_GAMES,
   startGame,
+  withGame,
   type AppData,
 } from './app-data';
 import { DATA_KEY, localAppStorage, UNREADABLE_KEY } from './local-storage';
@@ -42,7 +43,7 @@ describe('local storage', () => {
 
   const broken: [string, string][] = [
     ['not JSON', '{oops'],
-    ['another version', JSON.stringify({ ...emptyData(), version: 99 })],
+    ['a version that never was', JSON.stringify({ ...emptyData(), version: 0 })],
     ['a missing part', JSON.stringify({ version: 1 })],
     [
       'a turn that belongs to nobody',
@@ -53,6 +54,22 @@ describe('local storage', () => {
     browser.items.set(DATA_KEY, raw);
     expect(await localAppStorage(browser).load()).toBeNull();
     expect(browser.items.get(UNREADABLE_KEY)).toBe(raw);
+  });
+
+  it('leaves data from a newer version alone', async () => {
+    const newer = JSON.stringify({ version: 2, players: 'in some new shape' });
+    browser.items.set(DATA_KEY, newer);
+    const storage = localAppStorage(browser);
+    expect(await storage.load()).toBeNull();
+    await expect(storage.save(emptyData())).rejects.toThrow('newer');
+    expect([...browser.items]).toEqual([[DATA_KEY, newer]]);
+  });
+
+  it('can save over data it could not read, which is set aside by then', async () => {
+    browser.items.set(DATA_KEY, '{oops');
+    await localAppStorage(browser).load();
+    await localAppStorage(browser).save(emptyData());
+    expect(await localAppStorage(browser).load()).toEqual(emptyData());
   });
 
   it('reports a failed save', async () => {
@@ -100,6 +117,27 @@ describe('games on the table and in the past', () => {
       data = startGame({ ...data, game: played() }, newGame(), i);
     expect(data.past).toHaveLength(MAX_PAST_GAMES);
     expect(data.past[0].finishedAt).toBe(MAX_PAST_GAMES + 4);
+  });
+
+  it('never lists more than twenty, even with one still on the table', () => {
+    const over = run(played(), { type: 'finish' });
+    const past = Array.from({ length: MAX_PAST_GAMES }, () => over);
+    expect(finishedGames({ ...emptyData(), past, game: over })).toHaveLength(MAX_PAST_GAMES);
+  });
+
+  it('remembers who is playing now, and who has stopped sipping, for the next game', () => {
+    const game = run(
+      newGame(),
+      { type: 'join', name: 'Eli', sipping: true },
+      { type: 'leave', playerId: 'p1' },
+      { type: 'set-sipping', playerId: 'p2', sipping: false }
+    );
+    expect(withGame(emptyData(), game).roster).toEqual([
+      { name: 'Ben', sipping: false },
+      { name: 'Cal', sipping: true },
+      { name: 'Dee', sipping: true },
+      { name: 'Eli', sipping: true },
+    ]);
   });
 
   it('lists a finished game that is still on the table, and clears it with the rest', () => {
