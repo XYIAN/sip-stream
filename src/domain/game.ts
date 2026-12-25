@@ -1,8 +1,8 @@
 import { MAX_OWED, promptDue } from './care';
 import { customDeck, MIN_CUSTOM_CARDS } from './custom-deck';
-import { kingsCupDeck, KINGS_IN_DECK } from './kings-cup';
+import { kingsCupDeck, KINGS_IN_DECK, LAST_KING } from './kings-cup';
 import { neverHaveIEverDeck } from './never-have-i-ever';
-import { MIN_PLAYERS, nameProblem, neighboursOf, nextPlayer, playing } from './players';
+import { MIN_PLAYERS, nameProblem, neighboursOf, nextPlayer, playing, sameName } from './players';
 import { shuffle } from './shuffle';
 import type {
   Card,
@@ -78,9 +78,11 @@ export function play(game: Game, action: GameAction, at: number): Game {
 
   switch (action.type) {
     case 'draw': {
-      const [card, ...deck] = game.deck;
-      if (game.current || !card) return game;
-      const kings = game.kings + (card.face?.rank === 'K' ? 1 : 0);
+      const [top, ...deck] = game.deck;
+      if (game.current || !top) return game;
+      const kings = game.kings + (top.face?.rank === 'K' ? 1 : 0);
+      const { id, face } = top;
+      const card = kings >= KINGS_IN_DECK ? { id, face, ...LAST_KING } : top;
       return note(
         { kind: 'drew', names: [nameOf(game, game.turnId)], text: cardLabel(card) },
         { ...game, deck, kings, current: card }
@@ -127,11 +129,13 @@ export function play(game: Game, action: GameAction, at: number): Game {
     case 'join': {
       const names = playing(game.players).map(player => player.name);
       if (nameProblem(action.name, names)) return game;
-      const player = seat(action, game.players.length);
-      return note(
-        { kind: 'joined', names: [player.name] },
-        { ...game, players: [...game.players, player] }
-      );
+      const newcomer = seat(action, game.players.length);
+      const before = game.players.find(({ name }) => sameName(name, newcomer.name));
+      // Someone who left gets their seat back, with their count, so water and stopping still come up.
+      const joined = before
+        ? change(game, before.id, { playing: true, sipping: before.sipping && action.sipping })
+        : { ...game, players: [...game.players, newcomer] };
+      return note({ kind: 'joined', names: [before?.name ?? newcomer.name] }, joined);
     }
 
     case 'leave': {
@@ -181,16 +185,23 @@ export function picksMany(card: Card): boolean {
   return card.target === 'any';
 }
 
-export function isLastKing(game: Game): boolean {
-  return game.kings >= KINGS_IN_DECK;
+/** Whether the game ends when the open card is done. */
+export function isLastTurn(game: Game): boolean {
+  return game.kings >= KINGS_IN_DECK || game.deck.length === 0;
 }
 
 export function cardLabel(card: Card): string {
   return card.face ? `${card.face.rank}: ${card.title}` : card.text;
 }
 
-/** Who the open card sends sips to, before mates are added. */
-export function sipTargets(game: Game, card: Card, picks: readonly string[]): string[] {
+/** Who would get the open card's sips right now, mates included. */
+export function receivers(game: Game, picks: readonly string[]): Player[] {
+  if (!game.current || game.current.sips < 1) return [];
+  return ableToReceive(game, sipTargets(game, game.current, picks));
+}
+
+/** Who a card sends sips to, before mates are added. */
+function sipTargets(game: Game, card: Card, picks: readonly string[]): string[] {
   switch (card.target) {
     case 'nobody':
       return [];
@@ -235,17 +246,23 @@ function withMates(game: Game, ids: readonly string[]): Set<string> {
   return all;
 }
 
+/** The people named and their mates, without anyone who has left, stopped, or owes the most. */
+function ableToReceive(game: Game, ids: readonly string[]): Player[] {
+  const targets = withMates(game, ids);
+  return game.players.filter(
+    ({ id, playing, sipping, owed }) => targets.has(id) && playing && sipping && owed < MAX_OWED
+  );
+}
+
 function giveSips(game: Game, ids: readonly string[], count: number, note: Note): Game {
   if (count < 1) return game;
-  const targets = withMates(game, ids);
-  const receives = (player: Player) =>
-    targets.has(player.id) && player.playing && player.sipping && player.owed < MAX_OWED;
-  const names = game.players.filter(receives).map(player => player.name);
-  if (names.length === 0) return game;
-  const players = game.players.map(player =>
-    receives(player) ? { ...player, owed: Math.min(MAX_OWED, player.owed + count) } : player
+  const able = ableToReceive(game, ids);
+  if (able.length === 0) return game;
+  const given = able.reduce(
+    (soFar, { id, owed }) => change(soFar, id, { owed: Math.min(MAX_OWED, owed + count) }),
+    game
   );
-  return note({ kind: 'owes', names, count }, { ...game, players });
+  return note({ kind: 'owes', names: able.map(({ name }) => name), count }, given);
 }
 
 function takeSips(game: Game, player: Player, count: number, note: Note): Game {
@@ -292,7 +309,7 @@ function applySpecial(
       );
     case 'house-rule': {
       const text = rule?.trim().slice(0, MAX_RULE);
-      if (!text || isLastKing(game)) return game;
+      if (!text) return game;
       return note(
         { kind: 'house-rule', names: [nameOf(game, drawer)], text },
         { ...game, houseRules: [...game.houseRules, text] }
@@ -318,7 +335,7 @@ function endTurn(game: Game, at: number, note: Note): Game {
     current: null,
     turnId: nextPlayer(game.players, game.turnId).id,
   };
-  return isLastKing(passed) || passed.deck.length === 0 ? finish(passed, at, note) : passed;
+  return isLastTurn(passed) ? finish(passed, at, note) : passed;
 }
 
 /** Nothing owed carries over: the end of the game clears it. */

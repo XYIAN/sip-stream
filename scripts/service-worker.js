@@ -5,7 +5,7 @@ const ASSETS = ['__ASSETS__'];
 
 const PREFIX = 'sipstream-';
 const CACHE = PREFIX + VERSION;
-const PATIENCE_MS = 3000;
+const PATIENCE_MS = 2000;
 
 self.addEventListener('install', event => {
   const requests = [...PAGES, ...ASSETS].map(url => new Request(url, { cache: 'reload' }));
@@ -28,15 +28,25 @@ self.addEventListener('message', event => {
 
 self.addEventListener('fetch', event => {
   const { request } = event;
-  const { origin, pathname } = new URL(request.url);
+  const { origin, pathname, searchParams } = new URL(request.url);
   if (request.method !== 'GET' || origin !== self.location.origin) return;
   if (request.mode === 'navigate') event.respondWith(openPage(request, pathname));
+  else if (searchParams.has('_rsc')) event.respondWith(fetchPageData(request));
   else if (ASSETS.includes(pathname)) event.respondWith(openAsset(request, pathname));
 });
 
 async function openAsset(request, pathname) {
   const cache = await caches.open(CACHE);
   return (await cache.match(pathname)) ?? fetch(request);
+}
+
+/*
+ * Next asks for page data before it follows a link, and would wait for ever on a connection that
+ * has stalled. An error makes it open the page instead, and openPage has a saved copy of that.
+ */
+function fetchPageData(request) {
+  const giveUp = new Promise(resolve => setTimeout(() => resolve(Response.error()), PATIENCE_MS));
+  return Promise.race([fetch(request), giveUp]);
 }
 
 /* Network first, so an old copy is never pinned; the saved copy when there is no answer. */

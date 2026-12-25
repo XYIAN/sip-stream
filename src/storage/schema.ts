@@ -1,6 +1,6 @@
 import * as z from 'zod/mini';
 import type { Card, CustomCard, Game } from '@/domain/types';
-import type { AppData } from './app-data';
+import { DATA_VERSION, type AppData } from './app-data';
 
 const count = z.number().check(z.int(), z.nonnegative());
 const target = z.enum(['nobody', 'drawer', 'everyone', 'neighbours', 'one-other', 'one', 'any']);
@@ -82,7 +82,7 @@ const game: z.ZodMiniType<Game> = z
   );
 
 export const appDataSchema: z.ZodMiniType<AppData> = z.object({
-  version: z.literal(1),
+  version: z.literal(DATA_VERSION),
   audience: z.nullable(z.enum(['adults', 'alcohol-free'])),
   roster: z.array(z.object({ name: z.string(), sipping: z.boolean() })),
   customCards: z.array(customCard),

@@ -55,6 +55,19 @@ test('a whole game can be played with no network', async ({ page, context }) => 
   await expect(page.getByRole('heading', { name: 'Custom Deck' })).toBeVisible();
 });
 
+test('links still open when the connection stalls', async ({ page, context }) => {
+  await readyForOffline(page);
+  let stalled = 0;
+  await context.route(/_rsc=|\/past$/, () => void stalled++);
+  await page.reload();
+  await page.getByRole('button', { name: 'We are all of legal age' }).click();
+  await page.getByRole('link', { name: 'Past games' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Past games' })).toBeVisible({
+    timeout: 10_000,
+  });
+  expect(stalled).toBeGreaterThan(0);
+});
+
 test('it can be installed', async ({ page, request }) => {
   await page.goto('/');
   const href = await page.locator('link[rel="manifest"]').getAttribute('href');
@@ -80,4 +93,20 @@ test('a new version waits to be accepted, then clears out the old one', async ({
   await Promise.all([page.waitForEvent('load'), update.click()]);
   await expect.poll(inCharge).toMatch(/newer$/);
   expect(await page.evaluate(() => caches.keys())).not.toContain('sipstream-old');
+});
+
+test('an update accepted in one tab can still be accepted in another', async ({
+  page,
+  context,
+}) => {
+  await readyForOffline(page);
+  await page.reload();
+  await page.getByRole('button', { name: 'We are all of legal age' }).click();
+  const second = await context.newPage();
+  await second.goto('/');
+  await page.evaluate(() => navigator.serviceWorker.register('/sw.js?newer'));
+  const update = (tab: Page) => tab.getByRole('button', { name: 'Update now' });
+  await expect(update(second)).toBeVisible();
+  await Promise.all([page.waitForEvent('load'), update(page).click()]);
+  await Promise.all([second.waitForEvent('load'), update(second).click()]);
 });

@@ -9,15 +9,12 @@ updates:
       minor-and-patch:
         update-types: [minor, patch]
     ignore:
-      # PrimeReact 11 / PrimeIcons 8 are commercially licensed rewrites.
+      # PrimeReact 11 and PrimeIcons 8 are commercially licensed rewrites. Stay on
+      # PrimeReact 10.9.x and PrimeIcons 7.0.0.
       - dependency-name: primereact
-        update-types: ['version-update:semver-major']
+        versions: ['>=10.10']
       - dependency-name: primeicons
-        update-types: ['version-update:semver-major']
-      # PrimeFlex 4 writes its colour classes against --p-* variables, which no
-      # PrimeReact 10 theme defines, so they render as nothing. Stay on PrimeFlex 3.
-      - dependency-name: primeflex
-        versions: ['>=4']
+        versions: ['>7.0.0']
       # eslint-config-next caps TypeScript below 6.1; move majors by hand.
       - dependency-name: typescript
         update-types: ['version-update:semver-major']

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { starterCards } from './custom-deck';
-import { candidates, createGame } from './game';
-import { KINGS_CUP_RULES } from './kings-cup';
+import { candidates, createGame, isLastTurn, receivers } from './game';
+import { KINGS_CUP_RULES, LAST_KING } from './kings-cup';
 import { AT, newGame, owed, player, run, seeded, withOpenCard } from './test-support';
 import type { Game, GameType, Rank } from './types';
 
@@ -128,7 +128,7 @@ describe('question master and house rules', () => {
   });
 
   it('the fourth king ends the game and clears what is owed', () => {
-    const last: Game = { ...openRank('K'), kings: 4 };
+    const last: Game = { ...withOpenCard(newGame(), LAST_KING), kings: 4 };
     const over = run(run(last, { type: 'give', playerId: 'p1' }), next);
     expect(over.finishedAt).toBe(AT);
     expect(over.deck).toEqual([]);
@@ -222,5 +222,73 @@ describe('a whole game', () => {
       if (type === 'kings-cup') expect(game.kings).toBe(4);
       expect(run(game, { type: 'draw' })).toBe(game);
     }
+  });
+});
+
+describe('who the table is told will get the sips', () => {
+  const names = (game: Game, picks: string[] = []) =>
+    receivers(game, picks).map(({ name }) => name);
+
+  it('includes mates', () => {
+    const mates = run(openRank('8'), { type: 'resolve', picks: ['p3'] });
+    expect(names(openRank('3', { ...mates, turnId: 'p1' }))).toEqual(['Ana', 'Cal']);
+  });
+
+  it('leaves out anyone playing without sips or already owing the most', () => {
+    const game = newGame();
+    const [ana, ben, cal, dee] = game.players;
+    const players = [ana, { ...ben, sipping: false }, { ...cal, owed: 5 }, dee];
+    expect(names(openRank('A', { ...game, players }))).toEqual(['Ana', 'Dee']);
+  });
+
+  it('matches what then happens', () => {
+    const open = openRank('J');
+    const told = names(open, ['p2', 'p4']);
+    const after = run(open, { type: 'resolve', picks: ['p2', 'p4'] });
+    expect(after.players.filter(({ owed }) => owed > 0).map(({ name }) => name)).toEqual(told);
+  });
+
+  it('is nobody when no card is open', () => expect(names(newGame())).toEqual([]));
+});
+
+describe('coming back', () => {
+  const left = run(
+    newGame(),
+    { type: 'give', playerId: 'p2' },
+    { type: 'take', playerId: 'p2', count: 1 },
+    { type: 'leave', playerId: 'p2' }
+  );
+
+  it('gives a returning player their own seat and count back', () => {
+    const back = run(left, { type: 'join', name: 'ben', sipping: true });
+    expect(back.players).toHaveLength(4);
+    expect(player(back, 'Ben')).toMatchObject({ id: 'p2', playing: true, taken: 1, owed: 0 });
+  });
+
+  it('does not put sips back on for someone who had stopped', () => {
+    const stopped = run(
+      newGame(),
+      { type: 'set-sipping', playerId: 'p2', sipping: false },
+      { type: 'leave', playerId: 'p2' },
+      { type: 'join', name: 'Ben', sipping: true }
+    );
+    expect(player(stopped, 'Ben').sipping).toBe(false);
+  });
+});
+
+describe('the last card', () => {
+  it('is the fourth king, which asks for no rule', () => {
+    const [king] = newGame().deck.filter(({ face }) => face?.rank === 'K');
+    const drawn = run({ ...newGame(), kings: 3, deck: [king, king] }, { type: 'draw' });
+    expect(drawn.current).toMatchObject({ face: { rank: 'K' }, target: 'nobody' });
+    expect(drawn.current?.special).toBeUndefined();
+    expect(drawn.current?.text).toMatch(/fourth king/);
+    expect(isLastTurn(drawn)).toBe(true);
+  });
+
+  it('is otherwise the one that empties the deck', () => {
+    const game = newGame({ type: 'never-have-i-ever' });
+    expect(isLastTurn(run(game, { type: 'draw' }))).toBe(false);
+    expect(isLastTurn(run({ ...game, deck: game.deck.slice(0, 1) }, { type: 'draw' }))).toBe(true);
   });
 });
