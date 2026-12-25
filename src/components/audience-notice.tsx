@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Button } from 'primereact/button';
 import type { AppData } from '@/storage/app-data';
@@ -20,7 +21,7 @@ export function AudienceNotice() {
       <p>Every game works just as well without it.</p>
       <div className="stack">
         <Button
-          className="button button-primary"
+          className="button"
           label="We are all of legal age"
           onClick={() => answer('adults')}
         />
@@ -30,6 +31,9 @@ export function AudienceNotice() {
           onClick={() => answer('alcohol-free')}
         />
       </div>
+      <Link href="/safety" className="text-link">
+        Playing safely, and when to get help
+      </Link>
     </Sheet>
   );
 }

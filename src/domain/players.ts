@@ -4,12 +4,16 @@ export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 12;
 export const MAX_NAME = 16;
 
+export function sameName(a: string, b: string): boolean {
+  return a.toLowerCase() === b.toLowerCase();
+}
+
 export function nameProblem(name: string, taken: readonly string[]): string | null {
   const clean = name.trim();
   if (!clean) return 'Enter a name.';
   if (clean.length > MAX_NAME) return `Keep names under ${MAX_NAME + 1} letters.`;
   if (taken.length >= MAX_PLAYERS) return `${MAX_PLAYERS} players is the most.`;
-  if (taken.some(other => other.toLowerCase() === clean.toLowerCase())) {
+  if (taken.some(other => sameName(other, clean))) {
     return `${clean} is already playing.`;
   }
   return null;

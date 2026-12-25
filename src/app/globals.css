@@ -217,6 +217,10 @@
     }
   }
 
+  .text-link {
+    @apply inline-flex min-h-11 items-center self-start font-semibold;
+  }
+
   /* Forms */
   .label {
     @apply mb-2 block font-bold;
@@ -375,7 +379,8 @@
 
   /* The table */
   .table-card,
-  .table-players {
+  .table-players,
+  .turn {
     @apply flex flex-col gap-4;
   }
   .turn-name {
