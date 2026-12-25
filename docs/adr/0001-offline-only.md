@@ -36,6 +36,9 @@ place without changing a screen.
 
 - Data is checked when read. If it cannot be understood it is set aside under a second key and the app
   starts fresh, rather than crashing or silently losing it.
+- The document carries a version. Whoever changes its shape raises the version and converts older data
+  when it is read. A copy of the app that meets data from a newer version, such as an old tab, leaves it
+  alone and does not save.
 - If the browser refuses to save, the game goes on and the player is told once.
 - Names stay on the device. Clearing the browser's data for the site removes everything.
 

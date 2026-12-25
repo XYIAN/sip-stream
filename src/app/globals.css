@@ -2,134 +2,584 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Global background setup */
-body {
-  background-image: url('/bg-1.png');
-  background-attachment: fixed;
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  min-height: 100vh;
-  margin: 0;
-  padding: 0;
-}
-
-/* Remove any overriding background styles */
-* {
-  box-sizing: border-box;
-}
-
-/* Glossy animations and transitions */
-@layer components {
-  .glossy-card {
-    @apply bg-white/10 backdrop-blur-md border border-white/20 rounded-xl shadow-2xl;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  .glossy-card:hover {
-    @apply bg-white/15 border-white/30 shadow-2xl;
-    transform: translateY(-2px);
-  }
-
-  .glossy-button {
-    @apply bg-gradient-to-r from-orange-500/90 to-red-500/90 backdrop-blur-sm border border-white/20 rounded-lg shadow-lg;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  .glossy-button:hover {
-    @apply from-orange-400 to-red-400 shadow-xl;
-    transform: translateY(-1px) scale(1.02);
-  }
-
-  .glossy-input {
-    @apply bg-white/10 backdrop-blur-sm border border-white/20 rounded-lg;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  .glossy-input:focus {
-    @apply bg-white/15 border-white/40 shadow-lg;
-    transform: scale(1.02);
-  }
-
-  .fade-in {
-    animation: fadeIn 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  .slide-up {
-    animation: slideUp 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  .scale-in {
-    animation: scaleIn 0.5s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes slideUp {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes scaleIn {
-  from {
-    opacity: 0;
-    transform: scale(0.9);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-/* PrimeReact customizations for glossy theme */
-.p-button {
-  @apply glossy-button;
-}
-
-.p-inputtext {
-  @apply glossy-input;
-}
-
-.p-dropdown {
-  @apply glossy-input;
-}
-
-.p-password {
-  @apply glossy-input;
-}
-
-/* Smooth scrolling */
-html {
-  scroll-behavior: smooth;
-}
-
+/* Two inks on a dark or a light sheet, after the cup artwork. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: dark;
+  --ground: #161412;
+  --panel: #241f1b;
+  --line: #8a7f75;
+  --ink: #f6f1ea;
+  --ink-soft: #c9bfb4;
+  --accent: #f45d05;
+  --accent-edge: #f45d05;
+  --accent-text: #ff8b42;
+
+  /* The same in both themes: printed things do not change with the light. */
+  --print-ink: #161412;
+  --print-paper: #fbfaf8;
+  --print-red: #ad3d00;
+
+  --condensed: 62%;
+  --quick: 140ms;
+  --settle: 280ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.3, 1);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+:root[data-theme='light'] {
+  color-scheme: light;
+  --ground: #e8e6e2;
+  --panel: #fbfaf8;
+  --line: #6f665e;
+  --ink: #161412;
+  --ink-soft: #4f4841;
+  --accent-edge: #161412;
+  --accent-text: #a13a00;
+}
+
+@layer base {
+  body {
+    background: var(--ground);
+    color: var(--ink);
+    font-size: 1.0625rem;
+    line-height: 1.5;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  a {
+    color: var(--accent-text);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  button,
+  a,
+  label,
+  summary {
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 3px;
+  }
+
+  [tabindex='-1']:focus-visible {
+    outline: none;
   }
 }
 
-body {
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  /* Display type */
+  .poster-title,
+  .headline,
+  .turn-name,
+  .card-rank,
+  .card-title,
+  .card-statement,
+  .card-left strong,
+  .sheet-title,
+  .screen-title {
+    font-stretch: var(--condensed);
+    font-weight: 900;
+    line-height: 0.95;
+    text-wrap: balance;
+  }
+
+  /* Screens */
+  .screen {
+    @apply mx-auto flex min-h-dvh max-w-xl flex-col;
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  }
+  .screen-header {
+    @apply flex items-center gap-1 px-2 py-2;
+    padding-top: max(0.5rem, env(safe-area-inset-top));
+  }
+  .screen-title {
+    @apply flex-1 text-2xl;
+  }
+  .screen-tools {
+    @apply flex;
+  }
+  .screen-main {
+    @apply flex flex-1 flex-col;
+  }
+  .screen-body {
+    @apply flex flex-1 flex-col gap-6 px-4 pb-8 pt-2;
+  }
+  .action-bar {
+    @apply sticky bottom-0 z-10 flex flex-col gap-2 px-4 pt-3;
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    background: var(--ground);
+    border-top: 2px solid var(--ink);
+  }
+  .action-note {
+    @apply text-center;
+  }
+  .headline {
+    @apply text-7xl;
+  }
+  .stack {
+    @apply flex flex-col gap-3;
+  }
+  .pair {
+    @apply grid grid-cols-2 gap-3;
+  }
+
+  /* Home */
+  .home {
+    @apply flex min-h-dvh flex-col lg:grid lg:grid-cols-2;
+  }
+  .poster {
+    @apply relative overflow-hidden;
+    height: 46dvh;
+    min-height: 17rem;
+    background: var(--print-ink);
+    color: var(--print-paper);
+  }
+  .poster-cup {
+    @apply absolute left-1/2 top-0 h-full w-auto max-w-none -translate-x-1/2 object-cover;
+    -webkit-mask-image: radial-gradient(closest-side, #000 82%, transparent);
+    mask-image: radial-gradient(closest-side, #000 82%, transparent);
+  }
+  .poster-title {
+    @apply absolute inset-x-0 bottom-0 text-center;
+    font-size: clamp(4.5rem, 25.5vw, 11rem);
+    line-height: 0.8;
+    padding-bottom: 0.2em;
+    letter-spacing: -0.02em;
+  }
+  .home-body {
+    @apply mx-auto flex w-full max-w-xl flex-col gap-6 px-5 py-6;
+    padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+  }
+  .home-lead {
+    @apply text-xl leading-snug;
+  }
+  @media (min-width: 1024px) {
+    .poster {
+      height: auto;
+    }
+    .poster-title {
+      font-size: 13vw;
+    }
+    .home-body {
+      @apply justify-center px-12;
+    }
+  }
+
+  /* Controls */
+  .button {
+    @apply flex min-h-14 items-center justify-center rounded-xl px-5 py-3 text-center text-lg font-bold no-underline;
+    border: 2px solid var(--line);
+    color: var(--ink);
+    transition: transform var(--quick) var(--ease-out);
+  }
+  .button:active:not(:disabled),
+  .icon-button:active:not(:disabled),
+  .tile:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  .button-primary {
+    background: var(--accent);
+    border-color: var(--accent-edge);
+    color: var(--print-ink);
+  }
+  .button-primary:disabled {
+    @apply cursor-not-allowed;
+    background: transparent;
+    border-color: var(--line);
+    border-style: dashed;
+    color: var(--ink-soft);
+  }
+  .button-quiet {
+    @apply underline;
+    border-color: transparent;
+    text-underline-offset: 0.2em;
+  }
+  .icon-button {
+    @apply inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl no-underline;
+    color: var(--ink);
+    transition: transform var(--quick) var(--ease-out);
+  }
+  .icon-button .pi {
+    @apply text-xl;
+  }
+  .icon-button:disabled {
+    @apply opacity-40;
+  }
+  @media (hover: hover) {
+    .button:hover:not(:disabled, .button-primary),
+    .icon-button:hover:not(:disabled) {
+      background: var(--panel);
+    }
+    .button-primary:hover:not(:disabled) {
+      background: #ff6f1c;
+    }
+  }
+
+  .text-link {
+    @apply inline-flex min-h-11 items-center self-start font-semibold;
+  }
+
+  /* Forms */
+  .label {
+    @apply mb-2 block font-bold;
+  }
+  .legend {
+    @apply mb-3 block text-xl font-bold;
+  }
+  .input {
+    @apply min-h-14 w-full rounded-xl px-4 text-lg;
+    background: var(--panel);
+    border: 2px solid var(--line);
+    color: var(--ink);
+  }
+  .input[aria-invalid='true'] {
+    border-color: var(--accent-text);
+  }
+  .field-row {
+    @apply flex gap-2;
+  }
+  .problem {
+    @apply font-semibold;
+    color: var(--accent-text);
+  }
+  .problem:not(:empty) {
+    @apply mt-2;
+  }
+  .choices {
+    @apply flex flex-col gap-3;
+  }
+  .choice {
+    @apply flex min-h-14 cursor-pointer items-start gap-3 rounded-xl p-4;
+    border: 2px solid var(--line);
+  }
+  .choice:has(:checked) {
+    background: var(--panel);
+    border-color: var(--accent-text);
+    box-shadow: inset 0 0 0 1px var(--accent-text);
+  }
+  .choice:has(:disabled) {
+    @apply cursor-not-allowed;
+    border-style: dashed;
+    color: var(--ink-soft);
+  }
+  .choice input,
+  .check input {
+    @apply h-5 w-5 shrink-0;
+    accent-color: var(--accent-text);
+  }
+  .choice input {
+    @apply mt-1;
+  }
+  .choice strong,
+  .choice small {
+    @apply block;
+  }
+  .choice small {
+    @apply text-base leading-snug;
+    color: var(--ink-soft);
+  }
+  .check {
+    @apply flex min-h-12 cursor-pointer items-center gap-2 px-2;
+  }
+
+  .look {
+    @apply flex flex-wrap gap-x-6 gap-y-3;
+  }
+  .segments {
+    @apply flex items-center gap-2;
+  }
+  .segments-legend {
+    @apply float-left font-bold;
+  }
+  .segments-track {
+    @apply flex rounded-xl;
+    border: 2px solid var(--line);
+  }
+  .segment span {
+    @apply flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg px-3;
+  }
+  .segment :checked + span {
+    @apply font-bold;
+    background: var(--ink);
+    color: var(--ground);
+  }
+  .segment :focus-visible + span {
+    outline: 3px solid var(--ink);
+    outline-offset: 4px;
+  }
+
+  /* Lists */
+  .rows {
+    @apply flex flex-col;
+  }
+  .rows > * {
+    border-bottom: 1px solid var(--line);
+  }
+  .row {
+    @apply flex items-center gap-1 py-1;
+  }
+  .row-name {
+    @apply min-w-0 flex-1 truncate text-lg font-semibold;
+  }
+  .card-row {
+    @apply flex w-full flex-col gap-1 py-4 text-left;
+  }
+  .past-game {
+    @apply flex flex-col gap-2 py-5;
+  }
+  .past-game .legend {
+    @apply mb-0;
+  }
+  .tally,
+  .log,
+  .notes {
+    @apply flex flex-col gap-2;
+  }
+  .tally li {
+    @apply flex justify-between gap-4;
+  }
+  .notes li {
+    @apply pl-3;
+    border-left: 4px solid var(--accent);
+  }
+  .prose {
+    @apply flex flex-col gap-2;
+  }
+  .prose ul {
+    @apply flex list-disc flex-col gap-2 pl-5;
+  }
+  .details summary {
+    @apply flex min-h-12 cursor-pointer items-center font-bold;
+  }
+  .details summary::before {
+    @apply mr-2 inline-block;
+    content: '+';
+  }
+  .details[open] summary::before {
+    content: '–';
+  }
+  .muted {
+    color: var(--ink-soft);
+  }
+  .notice {
+    @apply rounded-xl p-4;
+    border: 2px solid var(--accent-text);
+  }
+  .screen-header + .notice {
+    @apply mx-4 mb-2;
+  }
+
+  .new-version {
+    @apply fixed inset-x-3 top-3 z-20 mx-auto flex max-w-xl items-center justify-between gap-3 rounded-2xl p-4;
+    background: var(--panel);
+    border: 2px solid var(--accent-text);
+  }
+
+  /* The table */
+  .table-card,
+  .table-players,
+  .turn {
+    @apply flex flex-col gap-4;
+  }
+  .turn-name {
+    @apply break-words text-5xl;
+    color: var(--accent-text);
+  }
+
+  .card {
+    @apply relative flex flex-col justify-end overflow-hidden rounded-2xl p-5;
+    min-height: min(18rem, 38dvh);
+    border: 2px solid var(--print-ink);
+  }
+  .card-front {
+    background: var(--print-paper);
+    color: var(--print-ink);
+    animation: deal var(--settle) var(--ease-out);
+  }
+  .card-front[data-suit='hearts'],
+  .card-front[data-suit='diamonds'] {
+    --suit: var(--print-red);
+  }
+  .card-rank {
+    @apply mb-auto;
+    font-size: 6.5rem;
+    line-height: 0.8;
+    color: var(--suit, var(--print-ink));
+  }
+  .card-suit {
+    @apply absolute -right-6 -top-6 h-44 w-44;
+    fill: var(--suit, var(--print-ink));
+    transform: rotate(9deg);
+  }
+  .card-words {
+    @apply mt-6 flex flex-col gap-2;
+  }
+  .card-title {
+    @apply text-4xl;
+  }
+  .card-text {
+    @apply text-lg leading-snug;
+  }
+  .card-kicker {
+    @apply text-lg font-bold;
+    color: var(--print-red);
+  }
+  .card-statement {
+    @apply text-5xl;
+    line-height: 1;
+  }
+  .card-back {
+    border-color: var(--accent);
+    background:
+      linear-gradient(135deg, transparent 38%, var(--accent) 38% 41%, transparent 41%),
+      linear-gradient(135deg, transparent 53%, var(--accent) 53% 56%, transparent 56%),
+      linear-gradient(135deg, transparent 68%, var(--accent) 68% 71%, transparent 71%),
+      var(--print-ink);
+    color: var(--print-paper);
+  }
+  .card-left {
+    @apply self-start rounded-lg px-3 py-2 text-lg;
+    background: var(--print-ink);
+  }
+  .card-left strong {
+    @apply mr-1 text-4xl;
+  }
+
+  .outcome {
+    @apply text-lg font-bold;
+  }
+  /* Stays in the page so screen readers keep listening to it; this only closes the gap. */
+  .outcome:empty {
+    margin-top: -1rem;
+  }
+
+  .tiles {
+    @apply grid gap-2;
+    grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  }
+  .tile {
+    @apply flex min-w-0 flex-col items-center rounded-xl px-2 py-2 text-center;
+    border: 2px solid var(--line);
+    transition: transform var(--quick) var(--ease-out);
+  }
+  .tile[data-turn] {
+    border-color: var(--accent-text);
+    box-shadow: inset 0 0 0 1px var(--accent-text);
+  }
+  .tile[aria-pressed='true'] {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--ground);
+    --cup-line: var(--ground);
+  }
+  .tile:disabled {
+    @apply cursor-not-allowed;
+    border-style: dashed;
+    color: var(--ink-soft);
+  }
+  .tile-name {
+    @apply w-full truncate font-bold;
+  }
+  .tile-status {
+    @apply text-sm;
+  }
+
+  .cup {
+    @apply mb-1 h-11 w-auto;
+    transform: rotate(6deg);
+  }
+  .cup-inside {
+    fill: transparent;
+  }
+  .cup-fill {
+    fill: var(--accent);
+    transition: transform var(--settle) var(--ease-out);
+  }
+  .cup-line {
+    fill: none;
+    stroke: var(--cup-line, currentColor);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .cup-ridge {
+    stroke-width: 1.5;
+  }
+  .cup[data-empty] {
+    opacity: 0.75;
+  }
+
+  @media (min-width: 900px) {
+    .screen[data-layout='table'] {
+      @apply max-w-5xl;
+    }
+    .screen[data-layout='table'] .screen-body {
+      @apply grid items-start gap-10;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    }
+    .screen[data-layout='table'] .card {
+      min-height: 24rem;
+    }
+    .screen[data-layout='table'] .action-bar {
+      @apply flex-row justify-end;
+    }
+    .screen[data-layout='table'] .action-bar .button {
+      @apply px-10;
+    }
+  }
+
+  /* Sheets. PrimeReact places the mask with inline styles, hence the one !important. */
+  .sheet-mask {
+    @apply sm:p-6;
+    align-items: flex-end !important;
+    background: rgb(10 8 7 / 0.72);
+    animation: appear var(--quick) ease-out;
+  }
+  .sheet {
+    @apply w-full max-w-xl overflow-y-auto rounded-t-3xl p-5 sm:my-auto sm:rounded-3xl;
+    max-height: 90dvh;
+    padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+    background: var(--panel);
+    border: 2px solid var(--line);
+    animation: rise var(--settle) var(--ease-out);
+  }
+  .sheet-header {
+    @apply mb-4 flex items-start justify-between gap-3;
+  }
+  .sheet-title {
+    @apply min-w-0 break-words pt-1 text-4xl;
+  }
+  .sheet-content {
+    @apply flex flex-col gap-5;
+  }
+}
+
+/* Every animation starts from something readable, so stilling them loses nothing. */
+@keyframes deal {
+  from {
+    transform: perspective(60rem) rotateY(70deg) scale(0.96);
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(2.5rem);
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+:root[data-motion='off'] :is(*, ::before, ::after) {
+  animation: none !important;
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(*, ::before, ::after) {
+    animation: none !important;
+    transition: none !important;
+  }
 }
