@@ -4,6 +4,18 @@ All notable changes to SipStream will be documented in this file.
 
 ## [Unreleased]
 
+### The offline rework
+
+- **The app needs no backend.** Sign-in, friends, notifications and live games between phones are gone, with Supabase and its setup files. See `docs/adr/0001-offline-only.md`.
+- Kings Cup, Never Have I Ever and Custom Deck are now three different games with real decks and tested rules. Sips are counted per player.
+- Adults-only notice, alcohol-free mode, playing without sips, water and stop prompts, a cap on what anyone owes, and a page on playing safely.
+- New look in light and dark, with motion that can be switched off.
+- Installable, and works with no network after the first visit. New versions wait to be accepted.
+- Browser tests in CI: whole games, accessibility, offline.
+- PrimeReact 10 is used unstyled; PrimeIcons is 7.0.0; PrimeFlex, React Hook Form and its resolvers are removed.
+
+### Earlier
+
 - Pin Node 26 (`.nvmrc`, Netlify `NODE_VERSION`), require Node >=24 in `engines`, and remove the single-page-app catch-all redirect that conflicted with the Next.js runtime on Netlify.
 - Remove the Supabase project URL, anon key and database connection string from `QUICK-SETUP.md`; add `.env.example`.
 - Upgrade to Next.js 16.5 and React 19.3; `npm run lint` now runs `eslint .`; add a `browserslist` (Safari 15+) so the glass blur keeps its `-webkit-backdrop-filter` prefix.

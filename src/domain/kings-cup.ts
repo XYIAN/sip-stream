@@ -96,6 +96,14 @@ export const KINGS_CUP_RULES: Readonly<Record<Rank, RankRule>> = {
   },
 };
 
+/** The fourth king makes no rule: there is no game left to use it in. */
+export const LAST_KING: RankRule = {
+  title: 'Last king',
+  text: 'That is the fourth king, so the game ends here.',
+  target: 'nobody',
+  sips: 0,
+};
+
 export function kingsCupDeck(): Card[] {
   return SUITS.flatMap(suit =>
     RANKS.map(rank => ({ id: `${rank}-${suit}`, ...KINGS_CUP_RULES[rank], face: { rank, suit } }))
