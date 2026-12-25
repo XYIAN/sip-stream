@@ -1,211 +1,85 @@
-# SipStream 🍺
+# SipStream
 
 [![CI](https://github.com/XYIAN/sip-stream/actions/workflows/ci.yml/badge.svg)](https://github.com/XYIAN/sip-stream/actions/workflows/ci.yml)
 
-A real-time drinking card game built with Next.js, TypeScript, Tailwind CSS, PrimeReact, and Supabase.
+Party card games for one phone in the middle of the table. SipStream deals the cards, knows the rules,
+remembers whose turn it is and keeps count of who owes a sip, with or without alcohol.
 
-## 🎮 Game Features
+**[Play it](https://sip-stream.netlify.app).** No account, and after the first visit no signal either.
 
-### ✅ **Core Functionality**
+| Home | A card | Light theme |
+|---|---|---|
+| ![The home screen, with the cup artwork above the menu](docs/images/home-dark.png) | ![A nine of hearts asking for rhymes, above a cup for each player](docs/images/card-dark.png) | ![The table in the light theme](docs/images/table-light.png) |
 
-- **Real-time multiplayer gaming** with live updates
-- **Multiple game types**: Kings Cup, Never Have I Ever, Custom Deck
-- **Drink counter** with real-time synchronization
-- **Player turn management** with automatic progression
-- **Card drawing system** with random card generation
-- **Game history tracking** with detailed action logs
+## Games
 
-### ✅ **Authentication & User Management**
+| Game | How it goes |
+|---|---|
+| **Kings Cup** | A real 52-card deck with a rule for every rank: mates, question master, house rules. Over at the fourth king |
+| **Never Have I Ever** | 48 statements to read out. Everyone who has done it takes a sip |
+| **Custom Deck** | Your own cards. Say what each one does and who it is for |
 
-- **Email/password authentication** via Supabase Auth
-- **User profiles** with customizable usernames and display names
-- **Online status tracking** (online, offline, in_game, away)
-- **Session management** with automatic token refresh
+Everyone has a cup on screen that fills as they owe sips. Tap it to take, pass or give one. People can join
+late, leave early, and play without sips. Every move is saved, and every move can be undone.
 
-### ✅ **Social Features**
+## Playing safely
 
-- **Friends system** with friend requests and management
-- **Real-time notifications** for friend requests and game invites
-- **User search** to find and add friends
-- **Online status indicators** for all friends
-- **Game invitations** (coming soon)
+SipStream is for adults, and it is built to keep the evening pleasant:
 
-### ✅ **Real-time Features**
+- Alcohol-free play is an equal choice from the first screen.
+- Passing is always free, and anyone can stop taking sips and stay in the game.
+- Nobody can owe more than 5 sips. Water is suggested after every 5 and stopping after every 10.
+- There is no winner, no endless waterfall and no king's cup to drink.
+- A page on [playing safely](https://sip-stream.netlify.app/safety) says when to call for help.
 
-- **Live game state synchronization** across all players
-- **Real-time drink counter updates**
-- **Instant player turn changes**
-- **Live notifications** for game events
-- **Real-time friend status updates**
+## Your data
 
-### ✅ **UI/UX Features**
+Names, cards and games stay in your browser's storage on your device. The app calls no server. Clearing the
+site's data removes everything. [The decision record](docs/adr/0001-offline-only.md) explains why there is
+no backend.
 
-- **Mobile-first responsive design**
-- **Glossy UI theme** with smooth animations
-- **Parallax background** with custom branding
-- **Dark theme** with orange/red color scheme
-- **Loading states** and error handling
-- **Toast notifications** for user feedback
+## Development
 
-## 🚀 Getting Started
+Needs Node.js 24 or later (26 is pinned in `.nvmrc`). There is nothing to configure.
 
-### Prerequisites
+```bash
+npm ci
+npm run dev
+```
 
-- Node.js 24+ (26 is pinned in `.nvmrc`)
-- npm or yarn
-- Supabase account
+| Command | What it does |
+|---|---|
+| `npm run build` | Production build, then the service worker with its list of files |
+| `npm start` | Serves that build. The service worker only runs here, not in `dev` |
+| `npm test` | Unit tests for the rules, the storage and the settings |
+| `npm run test:e2e` | Browser tests against the build: whole games, accessibility, offline |
+| `npm run lint`, `npm run typecheck` | ESLint and TypeScript |
 
-### Installation
+The first run of the browser tests needs `npx playwright install chromium webkit`.
 
-1. **Clone the repository**
-
-   ```bash
-   git clone <repository-url>
-   cd sip-stream
-   ```
-
-2. **Install dependencies**
-
-   ```bash
-   npm install
-   ```
-
-3. **Set up environment variables**
-   Create a `.env.local` file in the root directory:
-
-   ```env
-   NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
-   NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
-   ```
-
-4. **Set up the database**
-
-   - Go to your Supabase project
-   - Navigate to the SQL Editor
-   - Run the contents of `database-setup.sql`
-
-5. **Start the development server**
-
-   ```bash
-   npm run dev
-   ```
-
-6. **Open your browser**
-   Navigate to `http://localhost:3000`
-
-## 🎯 How to Play
-
-### Creating a Game
-
-1. **Sign up/Login** with your email
-2. **Click "Create New Game"** on the homepage
-3. **Choose a game type** (Kings Cup, Never Have I Ever, Custom Deck)
-4. **Enter a game name** and click "Create Game"
-5. **Share the game ID** with friends to join
-
-### Joining a Game
-
-1. **Sign up/Login** with your email
-2. **Click "Join Game"** on the homepage
-3. **Enter the game ID** provided by the game creator
-4. **Click "Join Game"** to enter the lobby
-
-### Playing the Game
-
-- **Drink Counter**: Track total drinks for the round
-- **Draw Card**: Click the card button to draw a random card
-- **Next Turn**: Advance to the next player
-- **Add Drinks**: Increment the drink counter
-- **Game History**: View all actions taken during the game
-
-### Social Features
-
-- **Add Friends**: Search for users and send friend requests
-- **View Friends**: See your friends list with online status
-- **Notifications**: Get real-time updates about friend requests and game events
-
-## 🛠️ Tech Stack
-
-- **Frontend**: Next.js 15.3.5, TypeScript, Tailwind CSS
-- **UI Components**: PrimeReact, PrimeFlex, PrimeIcons
-- **Forms**: React Hook Form with Zod validation
-- **Backend**: Supabase (PostgreSQL, Auth, Real-time)
-- **Styling**: Tailwind CSS with custom glossy theme
-- **State Management**: React hooks with Supabase subscriptions
-
-## 📱 Mobile-First Design
-
-The app is designed with mobile-first principles:
-
-- **Responsive layout** that works on all screen sizes
-- **Touch-friendly buttons** and interactions
-- **Optimized navigation** for mobile devices
-- **Fast loading** with optimized bundle sizes
-
-## 🔧 Development
-
-### Available Scripts
-
-- `npm run dev` - Start development server
-- `npm run build` - Build for production
-- `npm run start` - Start production server
-- `npm run lint` - Run ESLint
-- `npm run typecheck` - Type-check with TypeScript
-- `npm test` - Run unit tests (Vitest)
-
-### Project Structure
+### How it is put together
 
 ```
 src/
-├── app/                    # Next.js App Router pages
-├── components/            # Reusable UI components
-├── hooks/                 # Custom React hooks
-├── lib/                   # Utilities and providers
-│   ├── providers/        # Context providers
-│   └── types/           # TypeScript type definitions
-└── types/                # Additional type definitions
+├── domain/       The rules. Pure functions, no React and no browser
+├── storage/      The saved document, how it is checked, and where it is kept
+├── state/        React's view of that document, the theme, and updates
+├── components/   What you see
+└── app/          One folder per screen
+scripts/          Builds the service worker
+e2e/              Browser tests
+design/           The original artwork
 ```
 
-## 🚀 Deployment
+A move goes one way: a component calls `act(action)`, the pure function `play(game, action, at)` returns the
+next game, and that is drawn and saved. To change a rule, start in `src/domain` with its test.
 
-### Vercel (Recommended)
+Built with Next.js, React, TypeScript, PrimeReact 10 (for behaviour, without its themes) and Tailwind CSS.
 
-1. Connect your GitHub repository to Vercel
-2. Add environment variables in Vercel dashboard
-3. Deploy automatically on push to main branch
+### Deployment
 
-### Netlify
+Netlify builds `main` with the settings in `netlify.toml`. No environment variables are needed.
 
-1. Connect your GitHub repository to Netlify
-2. Add environment variables in Netlify dashboard
-3. Set build command: `npm run build`
-4. Set publish directory: `.next`
+## License
 
-## 📝 Changelog
-
-See [CHANGELOG.md](./CHANGELOG.md) for detailed version history.
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Add tests if applicable
-5. Submit a pull request
-
-## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](./LICENSE) file for details.
-
-## 🆘 Support
-
-If you encounter any issues:
-
-1. Check the [CHANGELOG.md](./CHANGELOG.md) for recent updates
-2. Ensure your database schema is up to date
-3. Verify your environment variables are set correctly
-4. Check the browser console for error messages
-
----
-
-**Happy Gaming! 🍻**
+[MIT](./LICENSE)
